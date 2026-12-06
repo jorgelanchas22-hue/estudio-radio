@@ -641,6 +641,7 @@ let db=null,uid=null,offset=0,joinAt=0,air={mic:false,rec:false,t0:0},sentMic=nu
 if(!fbOK){$('#salain').disabled=true;$('#salanote').textContent='La sala compartida todavía no está configurada en esta versión del estudio. Mientras tanto, cada ordenador trabaja por separado.'}
 else{firebase.initializeApp(FIREBASE_CONFIG);db=firebase.database();db.ref('.info/serverTimeOffset').on('value',s=>offset=s.val()||0)}
 $('#salacode').value=store.get('radio-sala','');$('#salarol').value=store.get('radio-rol','estudio');
+const TAB=Math.random().toString(36).slice(2,8);
 const serverNow=()=>Date.now()+offset;
 async function joinRoom(){
   const code=$('#salacode').value.trim().toUpperCase().replace(/[^A-Z0-9-]/g,'');
@@ -650,7 +651,7 @@ async function joinRoom(){
   catch(e){$('#salain').disabled=false;$('#salastate').textContent='No se pudo conectar. Revisa la conexión a internet.';return}
   role=$('#salarol').value;store.set('radio-sala',code);store.set('radio-rol',role);
   room=db.ref('salas/'+code);joinAt=serverNow();
-  const me=room.child('members/'+uid);me.set({r:role});me.onDisconnect().remove();
+  const me=room.child('members/'+uid+'-'+TAB);me.set({r:role});me.onDisconnect().remove();
   const snap=await room.child('plan').get();
   if(!snap.exists())room.child('plan').set(plan);
   room.child('plan').on('value',s=>{if(!s.exists())return;plan=clean(s.val());save();renderFields();$('#tpl').value=TPL[plan.tpl]?plan.tpl:'';if(cur>=plan.blocks.length)cur=Math.max(0,plan.blocks.length-1);patchRows()});
@@ -664,7 +665,7 @@ async function joinRoom(){
   $('#salaform').hidden=true;$('#salaon').hidden=false;$('#salaname').textContent=code;$('#salame').textContent=ROLES[role];
   $('#salastate').textContent='Conectado';$('#salastate').className='chk on-sala';
 }
-function leaveRoom(){if(!room)return;room.child('members/'+uid).remove();room.off();['plan','cur','members','onair','cues'].forEach(k=>room.child(k).off());room=null;
+function leaveRoom(){if(!room)return;room.child('members/'+uid+'-'+TAB).remove();room.off();['plan','cur','members','onair','cues'].forEach(k=>room.child(k).off());room=null;
   document.body.className='';$('#salaform').hidden=false;$('#salaon').hidden=true;$('#salain').disabled=false;$('#salastate').textContent='Sin conectar: este ordenador trabaja solo';$('#salastate').className='chk'}
 $('#salain').addEventListener('click',joinRoom);$('#salaout').addEventListener('click',leaveRoom);
 $('#salacode').addEventListener('keydown',e=>{if(e.key==='Enter')joinRoom()});

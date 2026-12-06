@@ -141,6 +141,22 @@ main{padding:18px max(3vw,14px) 40px;display:grid;gap:18px}
 .takes audio{height:36px;flex:1 1 240px}
 .takes a{color:var(--amber);font-weight:600}
 
+.side{display:grid;gap:18px}
+.salaform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}
+.salaform label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
+.salaform button{grid-column:1/-1}
+#salacode{text-transform:uppercase}
+.members{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.members span{background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:4px 12px;font-size:14px}
+.members span.st1{border-color:var(--red)}
+.warn{color:var(--amber);font-size:14px}
+.on-sala{color:var(--green)}
+.pb.sent{box-shadow:0 0 0 2px #fff}
+/* En la sala, cada ordenador ve lo que necesita su papel */
+body.remote #mixcard,body.remote #decks,body.remote #takecard,body.remote #rec{display:none}
+body.remote .desk{grid-template-columns:minmax(0,1fr)}
+body.rol-loc #padcard,body.rol-gui #padcard,body.rol-doc #padcard{display:none}
+body.rol-loc #ptext{font-size:26px;max-height:60vh}
 @media(max-width:1000px){.desk,.intro{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.pads{grid-template-columns:repeat(2,minmax(0,1fr))}.onair{font-size:20px;padding:10px 14px}.clock b{font-size:32px}.team{grid-template-columns:minmax(0,1fr)}
  .rows li{grid-template-columns:44px minmax(0,1fr)}.rows .mn,.rows .btns,.rows textarea{grid-column:2}}
@@ -173,6 +189,29 @@ main{padding:18px max(3vw,14px) 40px;display:grid;gap:18px}
       </ol>
       <p class="tip">Cuando la luz <b>EN EL AIRE</b> está roja, el micro está abierto: ¡silencio en el estudio! Usad auriculares para que el micro no recoja la música.</p>
     </details>
+    <div class="side">
+    <section class="card" id="salacard">
+      <header><h2>Sala del grupo</h2><span class="chk" id="salastate">Sin conectar: este ordenador trabaja solo</span></header>
+      <div class="salaform" id="salaform">
+        <label>Código de sala<input type="text" id="salacode" maxlength="20" placeholder="p. ej. ROMA-3B" autocomplete="off"></label>
+        <label>Mi papel en este ordenador
+          <select id="salarol">
+            <option value="estudio">Estudio (micro y grabación)</option>
+            <option value="loc">Locución</option>
+            <option value="tec">Técnica de sonido</option>
+            <option value="gui">Guion</option>
+            <option value="doc">Documentación</option>
+          </select></label>
+        <button id="salain">Entrar en la sala</button>
+      </div>
+      <div id="salaon" hidden>
+        <p style="margin:0">Sala <b id="salaname"></b> · este ordenador es <b id="salame"></b></p>
+        <div class="members" id="members"></div>
+        <p class="warn" id="salawarn"></p>
+        <button id="salaout">Salir de la sala</button>
+      </div>
+      <p class="note" id="salanote">Todo el grupo escribe el mismo código, cada uno en su ordenador. Solo un ordenador debe ser «Estudio»: el que tiene el micrófono y graba.</p>
+    </section>
     <section class="card">
       <header><h2>Vuestro equipo</h2></header>
       <div class="team">
@@ -183,10 +222,11 @@ main{padding:18px max(3vw,14px) 40px;display:grid;gap:18px}
         <label>Documentación<small>Busca datos y fuentes</small><input type="text" data-f="roles.doc"></label>
       </div>
     </section>
+    </div>
   </div>
 
   <div class="desk">
-    <section class="card">
+    <section class="card" id="mixcard">
       <header><h2>Mesa de mezclas</h2></header>
       <div class="strips" id="strips"></div>
       <div class="mixopts">
@@ -212,7 +252,7 @@ main{padding:18px max(3vw,14px) 40px;display:grid;gap:18px}
         <p id="ptext"></p>
         <div class="pbar"><span id="ptime"></span><div class="tools"><button id="prev">Anterior</button><button class="next" id="next">Siguiente bloque <kbd>N</kbd></button></div></div>
       </section>
-      <section class="card">
+      <section class="card" id="padcard">
         <header><h2>Botonera de cuñas y efectos</h2><span class="chk">Pulsa la tecla para lanzar · otra vez para parar</span></header>
         <div class="pads" id="pads"></div>
         <input type="file" id="padfile" accept="audio/*" hidden>
@@ -239,13 +279,26 @@ main{padding:18px max(3vw,14px) 40px;display:grid;gap:18px}
     <p class="note">El guion se guarda solo en este ordenador. En ordenadores compartidos, pulsad «Guardar guion» y guardad el archivo en vuestra carpeta o en Drive; otro día lo recuperáis con «Abrir guion».</p>
   </section>
 
-  <section class="card">
+  <section class="card" id="takecard">
     <header><h2>Grabaciones</h2></header>
     <ul class="takes" id="takes"><li class="empty">Aún no habéis grabado nada. Pulsad «Grabar» arriba: se graba todo lo que suena en la mesa, micro incluido.</li></ul>
   </section>
   <p class="note">Atajos: <kbd>Q</kbd>–<kbd>V</kbd> cuñas · <kbd>1</kbd> Plato A · <kbd>2</kbd> Plato B · <kbd>M</kbd> abrir/cerrar micro · <kbd>N</kbd> siguiente bloque.</p>
 </main>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+/* Configuración de Firebase para la sala compartida (pegar aquí la del proyecto) */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBr4ZWwTmbSHnANC7oV-5jWgi7eg-AJ95U",
+  authDomain: "estudio-radio-historia.firebaseapp.com",
+  databaseURL: "https://estudio-radio-historia-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "estudio-radio-historia",
+  appId: "1:663426135802:web:569e753013e26ca2a1fb43"
+};
+</script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -347,12 +400,17 @@ function clean(o){const p=clone(DEF);if(!o||typeof o!=='object')return p;
   for(const k of ['nombre','epoca','grupo'])if(typeof o[k]==='string')p[k]=o[k].slice(0,120);
   if(o.roles)for(const k in p.roles)if(typeof o.roles[k]==='string')p.roles[k]=o.roles[k].slice(0,120);
   if(typeof o.tpl==='string')p.tpl=o.tpl;
-  if(Array.isArray(o.blocks))p.blocks=o.blocks.slice(0,60).map(b=>({t:String(b.t||'Bloque').slice(0,120),m:Math.min(120,Math.max(.5,+b.m||2)),h:String(b.h||'').slice(0,300),g:String(b.g||'').slice(0,20000)}));
+  const bl=Array.isArray(o.blocks)?o.blocks.filter(Boolean):(o.blocks&&typeof o.blocks==='object'?Object.keys(o.blocks).sort((a,b)=>a-b).map(k=>o.blocks[k]):null);
+  if(bl)p.blocks=bl.slice(0,60).map(b=>({t:String(b.t||'Bloque').slice(0,120),m:Math.min(120,Math.max(.5,+b.m||2)),h:String(b.h||'').slice(0,300),g:String(b.g||'').slice(0,20000)}));
   return p}
 let plan=clean(store.get('radio-plan',null)||EJ);
 const save=()=>store.set('radio-plan',plan);
-function renderFields(){document.querySelectorAll('[data-f]').forEach(el=>{const [a,b]=el.dataset.f.split('.');el.value=b?plan[a][b]:plan[a]})}
-document.querySelectorAll('[data-f]').forEach(el=>el.addEventListener('input',()=>{const [a,b]=el.dataset.f.split('.');if(b)plan[a][b]=el.value;else plan[a]=el.value;save()}));
+/* Sincronización con la sala (si hay sala; si no, no hace nada) */
+let room=null,role='estudio';const syncT={};
+function sync(path,val){if(!room)return;clearTimeout(syncT[path]);syncT[path]=setTimeout(()=>room.child('plan/'+path).set(val),250)}
+function syncAll(){if(room)room.child('plan').set(plan)}
+function renderFields(){document.querySelectorAll('[data-f]').forEach(el=>{if(el===document.activeElement)return;const [a,b]=el.dataset.f.split('.');el.value=b?plan[a][b]:plan[a]})}
+document.querySelectorAll('[data-f]').forEach(el=>el.addEventListener('input',()=>{const [a,b]=el.dataset.f.split('.');if(b)plan[a][b]=el.value;else plan[a]=el.value;save();sync(el.dataset.f.replace('.','/'),el.value)}));
 renderFields();
 
 /* ---------- Audio: buses ---------- */
@@ -496,7 +554,9 @@ $('#pads').addEventListener('click',e=>{const b=e.target.closest('.pchg');if(b){
 $('#padfile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f||padTarget<0)return;const p=pads[padTarget];
   try{const b=await ctx.decodeAudioData(await f.arrayBuffer());stopPad(padTarget);p.buf=b;p.n=f.name.replace(/\.[^.]+$/,'').slice(0,28);paintPad(padTarget)}catch(err){$('#msg').textContent='Ese archivo de audio no se pudo leer.'}});
 function stopPad(i){const p=pads[i];if(!p.src)return;const t=ctx.currentTime;p.g.gain.setTargetAtTime(0,t,.02);p.src.stop(t+.1);p.src=null;paintPad(i)}
-function playPad(i){const p=pads[i];if(p.src)return stopPad(i);ctx.resume();
+function playPad(i,fromRoom){const p=pads[i];
+  if(room&&role!=='estudio'&&!fromRoom){room.child('cues').push({p:i,at:firebase.database.ServerValue.TIMESTAMP});const b=$('#pad-'+i);b.classList.add('sent');setTimeout(()=>b.classList.remove('sent'),400);return}
+  if(p.src)return stopPad(i);ctx.resume();
   const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=p.buf;s.connect(g);g.connect(ch.cart.input);s.start();
   p.src=s;p.g=g;p.t0=ctx.currentTime;s.onended=()=>{if(p.src===s){p.src=null;paintPad(i)}};paintPad(i)}
 
@@ -506,10 +566,10 @@ $('#tpl').innerHTML='<option value="" disabled>Plantilla…</option>'+Object.ent
 $('#tpl').value=TPL[plan.tpl]?plan.tpl:'';
 $('#tpl').addEventListener('change',e=>{const k=e.target.value;
   if(plan.blocks.some(b=>b.g.trim())&&!confirm('¿Cambiar de plantilla? Se borrarán los bloques y los guiones que habéis escrito. Si queréis conservarlos, pulsad antes «Guardar guion».')){e.target.value=plan.tpl;return}
-  plan.tpl=k;plan.blocks=clone(TPL[k].b);openG.clear();save();go(0)});
+  plan.tpl=k;plan.blocks=clone(TPL[k].b);openG.clear();save();syncAll();renderRows();go(0)});
 $('#ej').addEventListener('click',()=>{
   if(plan.blocks.some(b=>b.g.trim())&&JSON.stringify(plan.blocks)!==JSON.stringify(clean(EJ).blocks)&&!confirm('Se cargará el programa de ejemplo y se borrará lo que tenéis ahora. Si queréis conservarlo, pulsad antes «Guardar guion». ¿Continuar?'))return;
-  plan=clean(EJ);save();renderFields();$('#tpl').value=plan.tpl;openG.clear();openG.add(0);go(0)});
+  plan=clean(EJ);save();syncAll();renderFields();$('#tpl').value=plan.tpl;openG.clear();openG.add(0);renderRows();go(0)});
 function renderRows(){let acc=0;
   $('#rows').innerHTML=plan.blocks.map((b,i)=>{const s=acc;acc+=b.m*60;const o=openG.has(i);return `<li data-i="${i}" class="${i===cur?'now':''}">
 <button class="st" title="Ir a este bloque">${i+1}<small>${fmt(s)}</small></button>
@@ -517,29 +577,42 @@ function renderRows(){let acc=0;
 <label class="mn"><input type="number" class="em" min="0.5" step="0.5" value="${b.m}" aria-label="Minutos"> min</label>
 <div class="btns"><button class="gb${b.g.trim()?' has':''}">${o?'Cerrar guion':(b.g.trim()?'Guion ✓':'Guion')}</button><button class="up" aria-label="Subir bloque" ${i?'':'disabled'}>↑</button><button class="x" aria-label="Quitar bloque">×</button></div>
 ${o?`<textarea class="gt" rows="6" placeholder="Escribid aquí lo que vais a decir en este bloque…">${esc(b.g)}</textarea>`:''}</li>`}).join('');
-  $('#total').textContent=`Plantilla: ${TPL[plan.tpl]?TPL[plan.tpl].n:'personalizada'} · ${plan.blocks.length} bloques · duración prevista ${Math.round(acc/60)} min`;
-  renderPrompt()}
+  renderTotal();renderPrompt()}
+function renderTotal(){const acc=plan.blocks.reduce((s,b)=>s+b.m*60,0);$('#total').textContent=`Plantilla: ${TPL[plan.tpl]?TPL[plan.tpl].n:'personalizada'} · ${plan.blocks.length} bloques · duración prevista ${Math.round(acc/60)} min`}
+/* Actualiza la escaleta con cambios de otros sin borrar lo que estás escribiendo */
+function patchRows(){const lis=$('#rows').children;
+  if(lis.length!==plan.blocks.length||[...lis].some((li,i)=>!!li.querySelector('textarea')!==openG.has(i)))return renderRows();
+  let acc=0;plan.blocks.forEach((b,i)=>{const li=lis[i],a=document.activeElement;li.querySelector('.st small').textContent=fmt(acc);acc+=b.m*60;
+    const et=li.querySelector('.et'),em=li.querySelector('.em'),gt=li.querySelector('.gt'),gb=li.querySelector('.gb');
+    if(et!==a)et.value=b.t;if(em!==a)em.value=b.m;if(gt&&gt!==a)gt.value=b.g;
+    const h=li.querySelector('.h');if(h)h.textContent=b.h;
+    gb.classList.toggle('has',!!b.g.trim());gb.textContent=openG.has(i)?'Cerrar guion':(b.g.trim()?'Guion ✓':'Guion')});
+  renderTotal();markCur();renderPrompt()}
+function markCur(){[...$('#rows').children].forEach((li,i)=>li.classList.toggle('now',i===cur))}
 function renderPrompt(){const b=plan.blocks[cur],n=plan.blocks.length;
   $('#pnum').textContent=b?`Guion en pantalla · bloque ${cur+1} de ${n}`:'Guion en pantalla';
   $('#ptitle').textContent=b?b.t:'La escaleta está vacía';
   $('#phint').textContent=b?b.h:'Elegid una plantilla o añadid bloques abajo.';
   const has=b&&b.g.trim();$('#ptext').textContent=has?b.g:'Este bloque aún no tiene guion. Escribidlo abajo, en la escaleta, con el botón «Guion».';$('#ptext').classList.toggle('empty',!has);
   $('#prev').disabled=cur<=0;$('#next').disabled=cur>=n-1}
-function go(i){cur=Math.max(0,Math.min(plan.blocks.length-1,i));curT0=performance.now();renderRows();$('#ptext').scrollTop=0}
+function go(i,fromRoom){cur=Math.max(0,Math.min(plan.blocks.length-1,i));curT0=performance.now();markCur();renderPrompt();$('#ptext').scrollTop=0;
+  if(room&&!fromRoom)room.child('cur').set({i:cur,t0:firebase.database.ServerValue.TIMESTAMP})}
 $('#prev').onclick=()=>go(cur-1);$('#next').onclick=()=>go(cur+1);
-$('#rows').addEventListener('change',e=>{const li=e.target.closest('li');if(!li||e.target.classList.contains('gt'))return;const b=plan.blocks[+li.dataset.i];
-  if(e.target.classList.contains('et'))b.t=e.target.value.slice(0,120);else if(e.target.classList.contains('em'))b.m=Math.min(120,Math.max(.5,+e.target.value||2));save();renderRows()});
-$('#rows').addEventListener('input',e=>{if(!e.target.classList.contains('gt'))return;const i=+e.target.closest('li').dataset.i;plan.blocks[i].g=e.target.value;save();if(i===cur)renderPrompt()});
+$('#rows').addEventListener('change',e=>{const li=e.target.closest('li');if(!li||e.target.classList.contains('gt'))return;const i=+li.dataset.i,b=plan.blocks[i];
+  if(e.target.classList.contains('et')){b.t=e.target.value.slice(0,120);sync('blocks/'+i+'/t',b.t)}
+  else if(e.target.classList.contains('em')){b.m=Math.min(120,Math.max(.5,+e.target.value||2));sync('blocks/'+i+'/m',b.m)}
+  save();patchRows()});
+$('#rows').addEventListener('input',e=>{if(!e.target.classList.contains('gt'))return;const i=+e.target.closest('li').dataset.i;plan.blocks[i].g=e.target.value;save();sync('blocks/'+i+'/g',e.target.value);if(i===cur)renderPrompt()});
 $('#rows').addEventListener('click',e=>{const li=e.target.closest('li');if(!li)return;const i=+li.dataset.i;
   if(e.target.closest('.st'))go(i);
   else if(e.target.closest('.gb')){openG.has(i)?openG.delete(i):openG.add(i);renderRows();const t=li.parentNode.children[i]?.querySelector('textarea');if(t)t.focus()}
-  else if(e.target.closest('.up')){const bl=plan.blocks;[bl[i-1],bl[i]]=[bl[i],bl[i-1]];openG.clear();if(cur===i)cur--;else if(cur===i-1)cur++;save();renderRows()}
-  else if(e.target.closest('.x')){if(plan.blocks[i].g.trim()&&!confirm('¿Quitar este bloque y su guion?'))return;plan.blocks.splice(i,1);openG.clear();if(cur>=plan.blocks.length)cur=Math.max(0,plan.blocks.length-1);save();renderRows()}});
-$('#addf').addEventListener('submit',e=>{e.preventDefault();const t=$('#addt').value.trim();if(!t)return;plan.blocks.push({t:t.slice(0,120),m:Math.max(.5,+$('#addm').value||2),h:'',g:''});$('#addt').value='';save();renderRows()});
+  else if(e.target.closest('.up')){const bl=plan.blocks;[bl[i-1],bl[i]]=[bl[i],bl[i-1]];openG.clear();if(cur===i)cur--;else if(cur===i-1)cur++;save();syncAll();renderRows()}
+  else if(e.target.closest('.x')){if(plan.blocks[i].g.trim()&&!confirm('¿Quitar este bloque y su guion?'))return;plan.blocks.splice(i,1);openG.clear();if(cur>=plan.blocks.length)cur=Math.max(0,plan.blocks.length-1);save();syncAll();renderRows()}});
+$('#addf').addEventListener('submit',e=>{e.preventDefault();const t=$('#addt').value.trim();if(!t)return;plan.blocks.push({t:t.slice(0,120),m:Math.max(.5,+$('#addm').value||2),h:'',g:''});$('#addt').value='';save();syncAll();renderRows()});
 $('#save').addEventListener('click',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(plan,null,1)],{type:'application/json'}));
   a.download=fileName(`guion ${plan.grupo||''} ${plan.nombre||'programa'}`)+'.json';document.body.appendChild(a);a.click();a.remove()});
 $('#open').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
-  try{plan=clean(JSON.parse(await f.text()));save();renderFields();$('#tpl').value=TPL[plan.tpl]?plan.tpl:'';openG.clear();go(0);$('#msg').textContent=''}
+  try{plan=clean(JSON.parse(await f.text()));save();syncAll();renderFields();$('#tpl').value=TPL[plan.tpl]?plan.tpl:'';openG.clear();renderRows();go(0);$('#msg').textContent=''}
   catch(err){$('#msg').textContent='Ese archivo no es un guion de este estudio.'}});
 renderRows();
 
@@ -555,15 +628,51 @@ $('#rec').addEventListener('click',()=>{
   rec.onstop=()=>{const type=rec.mimeType||'audio/webm',blob=new Blob(chunks,{type}),ext=type.includes('ogg')?'ogg':type.includes('mp4')?'m4a':'webm';
     takeN++;const name=fileName(`${plan.grupo?plan.grupo+' - ':''}${plan.nombre||'programa'} ${takeN}`);
     takes.unshift({name,url:URL.createObjectURL(blob),dur:(performance.now()-recT0)/1000,at:new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}),ext});
-    rec=null;$('#rec').classList.remove('on');$('#rec').textContent='Grabar';$('#rtime').classList.remove('on');renderTakes()};
+    rec=null;$('#rec').classList.remove('on');$('#rec').textContent='Grabar';$('#rtime').classList.remove('on');renderTakes();if(room)room.child('onair').update({rec:false})};
   rec.start(1000);recT0=performance.now();$('#rec').classList.add('on');$('#rec').textContent='Parar';$('#rtime').classList.add('on');go(0);
+  if(room)room.child('onair').update({rec:true,t0:firebase.database.ServerValue.TIMESTAMP});
 });
 function renderTakes(){$('#takes').innerHTML=takes.map(t=>`<li><b>${esc(t.name)}</b><span class="chk">${t.at} · ${fmtH(t.dur)}</span><audio controls src="${t.url}"></audio><a href="${t.url}" download="${esc(t.name)}.${t.ext}">Descargar</a></li>`).join('')}
 
+/* ---------- Sala del grupo (Firebase) ---------- */
+const ROLES={estudio:'Estudio',loc:'Locución',tec:'Técnica de sonido',gui:'Guion',doc:'Documentación'};
+const fbOK=!!(window.firebase&&FIREBASE_CONFIG.apiKey&&FIREBASE_CONFIG.databaseURL);
+let db=null,uid=null,offset=0,joinAt=0,air={mic:false,rec:false,t0:0},sentMic=null;
+if(!fbOK){$('#salain').disabled=true;$('#salanote').textContent='La sala compartida todavía no está configurada en esta versión del estudio. Mientras tanto, cada ordenador trabaja por separado.'}
+else{firebase.initializeApp(FIREBASE_CONFIG);db=firebase.database();db.ref('.info/serverTimeOffset').on('value',s=>offset=s.val()||0)}
+$('#salacode').value=store.get('radio-sala','');$('#salarol').value=store.get('radio-rol','estudio');
+const serverNow=()=>Date.now()+offset;
+async function joinRoom(){
+  const code=$('#salacode').value.trim().toUpperCase().replace(/[^A-Z0-9-]/g,'');
+  if(code.length<3){$('#salastate').textContent='Escribe un código de al menos 3 letras o números.';return}
+  $('#salain').disabled=true;$('#salastate').textContent='Conectando…';
+  try{const cred=await firebase.auth().signInAnonymously();uid=cred.user.uid}
+  catch(e){$('#salain').disabled=false;$('#salastate').textContent='No se pudo conectar. Revisa la conexión a internet.';return}
+  role=$('#salarol').value;store.set('radio-sala',code);store.set('radio-rol',role);
+  room=db.ref('salas/'+code);joinAt=serverNow();
+  const me=room.child('members/'+uid);me.set({r:role});me.onDisconnect().remove();
+  const snap=await room.child('plan').get();
+  if(!snap.exists())room.child('plan').set(plan);
+  room.child('plan').on('value',s=>{if(!s.exists())return;plan=clean(s.val());save();renderFields();$('#tpl').value=TPL[plan.tpl]?plan.tpl:'';if(cur>=plan.blocks.length)cur=Math.max(0,plan.blocks.length-1);patchRows()});
+  room.child('cur').on('value',s=>{const v=s.val();if(!v)return;go(+v.i||0,true);curT0=performance.now()-Math.max(0,serverNow()-(v.t0||serverNow()))});
+  room.child('members').on('value',s=>{const m=Object.values(s.val()||{}),n=m.filter(x=>x.r==='estudio').length;
+    $('#members').innerHTML=m.map(x=>`<span class="${x.r==='estudio'?'st1':''}">${esc(ROLES[x.r]||'?')}</span>`).join('');
+    $('#salawarn').textContent=n===0?'Falta el ordenador «Estudio»: sin él no se oyen las cuñas ni se graba.':n>1?'Hay más de un «Estudio». Solo uno debe tener ese papel.':''});
+  room.child('onair').on('value',s=>{air=Object.assign({mic:false,rec:false,t0:0},s.val()||{})});
+  if(role==='estudio'){sentMic=null;room.child('cues').on('child_added',s=>{const v=s.val()||{};s.ref.remove();if((v.at||0)>=joinAt-2000&&pads[+v.p])playPad(+v.p,true)})}
+  document.body.className=role==='estudio'?'rol-estudio':'remote rol-'+role;
+  $('#salaform').hidden=true;$('#salaon').hidden=false;$('#salaname').textContent=code;$('#salame').textContent=ROLES[role];
+  $('#salastate').textContent='Conectado';$('#salastate').className='chk on-sala';
+}
+function leaveRoom(){if(!room)return;room.child('members/'+uid).remove();room.off();['plan','cur','members','onair','cues'].forEach(k=>room.child(k).off());room=null;
+  document.body.className='';$('#salaform').hidden=false;$('#salaon').hidden=true;$('#salain').disabled=false;$('#salastate').textContent='Sin conectar: este ordenador trabaja solo';$('#salastate').className='chk'}
+$('#salain').addEventListener('click',joinRoom);$('#salaout').addEventListener('click',leaveRoom);
+$('#salacode').addEventListener('keydown',e=>{if(e.key==='Enter')joinRoom()});
+
 /* ---------- Atajos ---------- */
 addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select')||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
-  const k=e.key.toUpperCase();if(k.length!==1)return;const i=KEYS.indexOf(k);
-  if(i>=0)playPad(i);else if(k==='1')toggle(P.a);else if(k==='2')toggle(P.b);else if(k==='M')toggleOn('mic');else if(k==='N')go(cur+1);else return;e.preventDefault()});
+  const k=e.key.toUpperCase();if(k.length!==1)return;const i=KEYS.indexOf(k);const remote=room&&role!=='estudio';
+  if(i>=0)playPad(i);else if(k==='N')go(cur+1);else if(remote)return;else if(k==='1')toggle(P.a);else if(k==='2')toggle(P.b);else if(k==='M')toggleOn('mic');else return;e.preventDefault()});
 
 /* ---------- Bucle: vúmetros, ducking, relojes ---------- */
 const tbuf=new Float32Array(1024);
@@ -577,7 +686,9 @@ function frame(){
   if(open&&ch.mic.level>.3)lastSpeech=now;
   const duck=$('#duck').checked&&open&&now-lastSpeech<500;
   ['a','b'].forEach(id=>{const c=ch[id];if(c.ducked!==duck){c.ducked=duck;c.duckG.gain.setTargetAtTime(duck?.28:1,ctx.currentTime,duck?.08:.45)}});
-  $('#onair').classList.toggle('live',open);
+  const remote=room&&role!=='estudio';
+  if(room&&!remote&&sentMic!==open){sentMic=open;room.child('onair').update({mic:open})}
+  $('#onair').classList.toggle('live',remote?!!air.mic:open);
   ['a','b'].forEach(id=>{const p=P[id],el=p.el,d=el.duration||0,t=el.currentTime||0,r=d-t;
     p.q('.bar i').style.width=(d?t/d*100:0)+'%';p.q('.el').textContent=fmt(t);p.q('.du').textContent=fmt(d);
     const rm=p.q('.rem');rm.textContent='−'+fmt(d?r:0);rm.classList.toggle('end',!el.paused&&d>0&&r<10)});
@@ -585,7 +696,7 @@ function frame(){
   const tick=Math.floor(now/250);
   if(tick!==lastTick){lastTick=tick;const dt=new Date();
     $('#clock').textContent=dt.toLocaleTimeString('es-ES',{hour12:false});$('#date').textContent=dt.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
-    $('#rtime').textContent=fmtH(rec?(now-recT0)/1000:0);
+    $('#rtime').textContent=fmtH(remote?(air.rec?(serverNow()-air.t0)/1000:0):(rec?(now-recT0)/1000:0));$('#rtime').classList.toggle('on',remote?!!air.rec:!!rec);
     const b=plan.blocks[cur];if(b){const el=(now-curT0)/1000,pt=$('#ptime');pt.textContent=`En este bloque: ${fmt(el)} de ${fmt(b.m*60)}`+(el>b.m*60?' · ¡tiempo cumplido!':'');pt.classList.toggle('over',el>b.m*60)}}
   requestAnimationFrame(frame);
 }

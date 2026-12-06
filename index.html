@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Estudio de radio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: un estudio de verdad, sobrio y nocturno, claro para alumnado de 1.º-2.º ESO.
+   IDEA: la mesa de mezclas, la botonera y el guion de un control de radio.
+   PICTURE: la propia consola: canales con vúmetros, cuñas y el guion en pantalla.
+   COLOUR and TYPE: grafito cálido, rojo "en el aire", vúmetros verde-ámbar-rojo; Barlow Condensed + Barlow.
+   LAYOUT: barra de antena, guía y equipo, mesa a la izquierda, guion y cuñas a la derecha, escaleta abajo. */
+:root{color-scheme:dark;--bg:#17161a;--panel:#222126;--panel2:#2b2a31;--line:#3a3941;--ink:#eeece6;--mute:#a19fa8;--red:#ef3b2d;--green:#3fbf5f;--amber:#f2c230}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:600;margin:0}
+button,.btn,select{font:600 15px/1 "Barlow Condensed",sans-serif;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+select{font-size:16px}
+button:hover,.btn:hover{border-color:#5a5863}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,.btn:focus-within,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+input[type=text],input[type=number],textarea{font:16px Barlow,sans-serif;color:var(--ink);background:#1a191d;border:1px solid var(--line);border-radius:6px;padding:7px 9px}
+textarea{width:100%;resize:vertical;line-height:1.5}
+input[type=checkbox]{accent-color:var(--red);width:18px;height:18px}
+.chk{display:inline-flex;align-items:center;gap:6px;color:var(--mute);font-size:14px;cursor:pointer}
+kbd{font:600 12px "Barlow Condensed",sans-serif;border:1px solid #ffffff44;border-radius:4px;padding:1px 5px;opacity:.85}
+
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:16px 28px;padding:14px max(3vw,14px);background:#0f0e11;border-bottom:1px solid var(--line)}
+.brand{display:flex;flex-direction:column;gap:2px;flex:1 1 260px}
+.brand input{background:none;border:0;padding:0;width:100%}
+#pname{font:700 30px/1.1 "Barlow Condensed",sans-serif;color:var(--ink)}
+#epoca{font:600 17px "Barlow Condensed",sans-serif;color:var(--amber)}
+.onair{font:700 26px/1 "Barlow Condensed",sans-serif;letter-spacing:.06em;padding:12px 20px;border-radius:10px;border:2px solid #4a1d1a;color:#6b2a25;background:#1d1112;transition:all .25s}
+.onair.live{color:#fff;background:var(--red);border-color:#ff7b70;box-shadow:0 0 28px #ef3b2d99,inset 0 0 12px #ffffff55}
+.clock{text-align:center}
+.clock b{display:block;font:700 40px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.clock span{color:var(--mute);font-size:13px}
+.recbox{display:flex;align-items:center;gap:12px}
+.rec{min-height:52px;padding:0 20px;font-size:18px}
+.rec::before{content:"";width:14px;height:14px;border-radius:50%;background:var(--red)}
+.rec.on{background:var(--red);border-color:#ff7b70}.rec.on::before{background:#fff;border-radius:3px;animation:blink 1s infinite}
+.rtime{font:700 30px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;color:var(--mute)}
+.rtime.on{color:var(--ink)}
+@keyframes blink{50%{opacity:.2}}
+
+main{padding:18px max(3vw,14px) 40px;display:grid;gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card>header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-bottom:14px}
+.card h2{font-size:22px}
+#msg{color:var(--amber);font-size:14px}
+.note{color:var(--mute);font-size:14px;margin:8px 0 0}
+
+.intro{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}
+.guide summary{font:600 22px "Barlow Condensed",sans-serif;cursor:pointer}
+.guide ol{margin:12px 0 0;padding-left:22px;display:grid;gap:8px}
+.guide li::marker{color:var(--amber);font-weight:700}
+.tip{margin:12px 0 0;padding:10px 12px;border-radius:8px;background:#3a1715;font-size:15px}
+.team{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.team label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
+.team label.wide{grid-column:1/-1}
+.team small{font-size:12px}
+
+.desk{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:start}
+.strips{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}
+.strip{flex:none;width:92px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.strip.master{background:#2f2a22;border-color:#57492f}
+.strip b{font:700 16px/1 "Barlow Condensed",sans-serif;text-align:center}
+.strip small{color:var(--mute);font-size:12px;margin-top:-6px}
+.sv{display:flex;gap:8px;height:190px}
+.vu{position:relative;width:12px;border-radius:3px;overflow:hidden;background:linear-gradient(to top,var(--green) 0 62%,var(--amber) 62% 84%,var(--red) 84%)}
+.vu i{position:absolute;inset:0 0 auto 0;height:calc(100% - var(--l,0%));background:#121115}
+.vu::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(to top,transparent 0 5px,#121115 5px 7px)}
+.fad{writing-mode:vertical-lr;direction:rtl;width:34px;height:100%;accent-color:#d9d6cf;cursor:pointer;margin:0}
+.db{font:600 14px "Barlow Condensed",sans-serif;color:var(--mute);font-variant-numeric:tabular-nums}
+.onb{width:100%;min-height:44px}
+.onb.on{background:var(--green);color:#0d1a10;border-color:#7be095}
+.strip[data-id=mic] .onb.on{background:var(--red);color:#fff;border-color:#ff7b70}
+.mixopts{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.mixopts label.sel{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
+
+.right{display:grid;gap:18px}
+.prompt{border-color:#5b2420;background:linear-gradient(#2a1b1d,var(--panel) 60%)}
+.pnum{color:var(--mute);font-size:14px}
+#ptitle{font-size:30px;line-height:1.1;margin:2px 0 6px}
+#phint{color:var(--amber);font-size:15px;margin:0 0 10px}
+#ptext{font-size:21px;line-height:1.55;white-space:pre-wrap;max-height:260px;overflow:auto;background:#141316;border-radius:10px;padding:14px 16px;margin:0}
+#ptext.empty{color:var(--mute);font-size:16px}
+.pbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
+#ptime{font:600 18px "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;color:var(--mute)}
+#ptime.over{color:var(--amber)}
+.pbar .next{background:#e9e6df;color:#17161a;border-color:#fff}
+
+.pads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.pad{display:flex;flex-direction:column}
+.pb{min-height:84px;flex-direction:column;align-items:flex-start;justify-content:space-between;padding:10px 12px;text-align:left;border-radius:10px 10px 0 0;border-color:color-mix(in srgb,var(--c) 60%,transparent);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 70%,#000) var(--p,0%),color-mix(in srgb,var(--c) 22%,var(--panel2)) var(--p,0%));font-size:17px;line-height:1.1}
+.pb.on{box-shadow:0 0 0 2px var(--c),0 0 18px color-mix(in srgb,var(--c) 50%,transparent)}
+.pb .meta{display:flex;justify-content:space-between;width:100%;font-size:13px;opacity:.85}
+.pchg{min-height:30px;border-radius:0 0 10px 10px;border-top:0;font-size:13px;color:var(--mute)}
+.padgroup{grid-column:1/-1;color:var(--mute);font-size:13px;margin:4px 0 -4px}
+
+.decks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
+.deck.drag{border-color:var(--amber)}
+.now{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.tt{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rem{font:700 34px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rem.end{color:var(--red);animation:blink .6s infinite}
+.bar{height:14px;background:#17161a;border-radius:7px;margin:10px 0 4px;cursor:pointer;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#d9d6cf,#fff);border-radius:7px}
+.tm{display:flex;justify-content:space-between;color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.ctl .play{min-width:88px;background:#e9e6df;color:#17161a;border-color:#fff}
+.pl{list-style:none;margin:0;padding:0;max-height:200px;overflow:auto;border-top:1px solid var(--line)}
+.pl li{display:flex;align-items:center;gap:10px;padding:6px 4px;border-bottom:1px solid #2e2d33;cursor:pointer}
+.pl li.cur{color:var(--amber)}
+.pl .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl .d{color:var(--mute);font-variant-numeric:tabular-nums}
+.pl button{min-height:30px;padding:0 9px}
+.empty{color:var(--mute);font-size:14px;padding:10px 0}
+
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.rows{list-style:none;margin:0;padding:0}
+.rows li{display:grid;grid-template-columns:52px minmax(0,1fr) 92px auto;gap:6px 10px;align-items:start;padding:10px 6px;border-bottom:1px solid #2e2d33;border-radius:6px}
+.rows li.now{background:#3a1715;box-shadow:inset 4px 0 var(--red)}
+.st{font:700 20px/1 "Barlow Condensed",sans-serif;cursor:pointer;background:none;border:0;min-height:38px;padding:0;flex-direction:column;gap:2px}
+.st small{font-size:12px;color:var(--mute);font-weight:500}
+.ttl{display:flex;flex-direction:column;gap:4px}
+.ttl input{width:100%}
+.h{color:var(--mute);font-size:14px}
+.mn{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:14px}
+.mn input{width:64px}
+.btns{display:flex;gap:6px}
+.btns button{min-height:38px;padding:0 10px}
+.gb.has{border-color:var(--green)}
+.rows textarea{grid-column:2/-1}
+.add{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.add input[type=text]{flex:1 1 220px}.add input[type=number]{width:90px}
+.takes{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.takes li{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;background:var(--panel2);border-radius:10px;padding:10px 12px}
+.takes audio{height:36px;flex:1 1 240px}
+.takes a{color:var(--amber);font-weight:600}
+
+@media(max-width:1000px){.desk,.intro{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.pads{grid-template-columns:repeat(2,minmax(0,1fr))}.onair{font-size:20px;padding:10px 14px}.clock b{font-size:32px}.team{grid-template-columns:minmax(0,1fr)}
+ .rows li{grid-template-columns:44px minmax(0,1fr)}.rows .mn,.rows .btns,.rows textarea{grid-column:2}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="brand">
+    <input id="pname" type="text" data-f="nombre" aria-label="Nombre del programa" placeholder="Nombre del programa">
+    <input id="epoca" type="text" data-f="epoca" aria-label="Lugar y fecha histórica" placeholder="Lugar y fecha histórica (p. ej. Roma, año 44 a. C.)">
+  </div>
+  <div class="onair" id="onair">EN EL AIRE</div>
+  <div class="clock"><b id="clock">00:00:00</b><span id="date"></span></div>
+  <div class="recbox"><button class="rec" id="rec">Grabar</button><span class="rtime" id="rtime">00:00:00</span></div>
+</div>
+
+<main>
+  <div class="intro">
+    <details class="card guide" open>
+      <summary>Cómo hacer vuestro programa</summary>
+      <ol>
+        <li><b>Mirad el ejemplo:</b> «Radio Foro» cuenta la muerte de Julio César. Leed su guion en la escaleta (abajo, botón «Guion») o pulsad «Ver ejemplo» para recuperarlo.</li>
+        <li><b>Elegid una plantilla</b> en la escaleta y escribid arriba el nombre de vuestro programa y el lugar y la fecha de la época.</li>
+        <li><b>Repartid los papeles</b> del equipo: quién habla, quién lleva la mesa, quién escribe y quién busca la información.</li>
+        <li><b>Escribid el guion</b> de cada bloque con el botón «Guion». Usad datos de vuestro libro y de fuentes fiables.</li>
+        <li><b>Ensayad.</b> Pulsad «Activar micrófono», abrid el micro y probad la voz y los efectos de sonido.</li>
+        <li><b>¡A grabar!</b> Pulsad «Grabar». El guion sale en pantalla; pasad de bloque con «Siguiente» o la tecla <kbd>N</kbd>.</li>
+        <li><b>Guardad el trabajo:</b> descargad la grabación y pulsad «Guardar guion» para llevároslo en un archivo.</li>
+      </ol>
+      <p class="tip">Cuando la luz <b>EN EL AIRE</b> está roja, el micro está abierto: ¡silencio en el estudio! Usad auriculares para que el micro no recoja la música.</p>
+    </details>
+    <section class="card">
+      <header><h2>Vuestro equipo</h2></header>
+      <div class="team">
+        <label class="wide">Grupo<input type="text" data-f="grupo" placeholder="Nombre del grupo o curso"></label>
+        <label>Locución<small>Presenta y pone voz</small><input type="text" data-f="roles.loc"></label>
+        <label>Técnica de sonido<small>Mesa, música y cuñas</small><input type="text" data-f="roles.tec"></label>
+        <label>Guion<small>Escribe lo que se dice</small><input type="text" data-f="roles.gui"></label>
+        <label>Documentación<small>Busca datos y fuentes</small><input type="text" data-f="roles.doc"></label>
+      </div>
+    </section>
+  </div>
+
+  <div class="desk">
+    <section class="card">
+      <header><h2>Mesa de mezclas</h2></header>
+      <div class="strips" id="strips"></div>
+      <div class="mixopts">
+        <button id="micbtn">Activar micrófono</button>
+        <label class="sel">Voz del micro
+          <select id="fx">
+            <option value="normal">Normal</option>
+            <option value="radio">Radio antigua (años 30)</option>
+            <option value="tel">Teléfono antiguo</option>
+            <option value="eco">Eco de templo o catedral</option>
+          </select></label>
+        <label class="chk"><input type="checkbox" id="duck" checked> Bajar la música al hablar</label>
+        <label class="chk"><input type="checkbox" id="micmon"> Escuchar el micro (solo con auriculares)</label>
+        <div id="msg"></div>
+      </div>
+    </section>
+
+    <div class="right">
+      <section class="card prompt" aria-live="polite">
+        <span class="pnum" id="pnum"></span>
+        <h2 id="ptitle"></h2>
+        <p id="phint"></p>
+        <p id="ptext"></p>
+        <div class="pbar"><span id="ptime"></span><div class="tools"><button id="prev">Anterior</button><button class="next" id="next">Siguiente bloque <kbd>N</kbd></button></div></div>
+      </section>
+      <section class="card">
+        <header><h2>Botonera de cuñas y efectos</h2><span class="chk">Pulsa la tecla para lanzar · otra vez para parar</span></header>
+        <div class="pads" id="pads"></div>
+        <input type="file" id="padfile" accept="audio/*" hidden>
+      </section>
+      <div class="decks" id="decks"></div>
+    </div>
+  </div>
+
+  <section class="card">
+    <header><h2>Escaleta y guion</h2>
+      <div class="tools">
+        <button id="ej">Ver ejemplo</button>
+        <select id="tpl" aria-label="Plantilla de programa"></select>
+        <button id="save">Guardar guion</button>
+        <label class="btn">Abrir guion<input type="file" id="open" accept=".json,application/json" hidden></label>
+      </div></header>
+    <p class="note" style="margin:-6px 0 10px" id="total"></p>
+    <ol class="rows" id="rows"></ol>
+    <form class="add" id="addf">
+      <input type="text" id="addt" placeholder="Nuevo bloque (p. ej. Entrevista a un testigo)" aria-label="Nombre del bloque">
+      <input type="number" id="addm" min="0.5" step="0.5" value="2" aria-label="Minutos">
+      <button type="submit">Añadir bloque</button>
+    </form>
+    <p class="note">El guion se guarda solo en este ordenador. En ordenadores compartidos, pulsad «Guardar guion» y guardad el archivo en vuestra carpeta o en Drive; otro día lo recuperáis con «Abrir guion».</p>
+  </section>
+
+  <section class="card">
+    <header><h2>Grabaciones</h2></header>
+    <ul class="takes" id="takes"><li class="empty">Aún no habéis grabado nada. Pulsad «Grabar» arriba: se graba todo lo que suena en la mesa, micro incluido.</li></ul>
+  </section>
+  <p class="note">Atajos: <kbd>Q</kbd>–<kbd>V</kbd> cuñas · <kbd>1</kbd> Plato A · <kbd>2</kbd> Plato B · <kbd>M</kbd> abrir/cerrar micro · <kbd>N</kbd> siguiente bloque.</p>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=s=>{s=Math.max(0,Math.floor(s||0));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+const fmtH=s=>{s=Math.max(0,Math.floor(s));return [s/3600,s/60%60,s%60].map(v=>String(Math.floor(v)).padStart(2,'0')).join(':')};
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const fileName=s=>s.replace(/[\\/:*?"<>|]+/g,'').trim();
+
+/* ---------- Plantillas de programas históricos ---------- */
+const B=(t,m,h)=>({t,m,h,g:''});
+const TPL={
+ info:{n:'Informativo desde el pasado',b:[
+  B('Sintonía y saludo',1,'Di el nombre del programa, el lugar y la fecha. Ej.: «Buenos días desde Atenas, año 480 a. C.».'),
+  B('Titulares',1,'Tres noticias de la época, una frase cada una. Lanzad una ráfaga entre ellas.'),
+  B('Noticia principal',3,'¿Qué ha pasado, dónde, cuándo, quién y por qué? Usad datos de vuestras fuentes.'),
+  B('Conexión con el reportero',3,'Un compañero cuenta lo que «ve» en el lugar. Usad efectos: multitud, caballos, campanas…'),
+  B('Vida cotidiana',2,'Cómo vive la gente: comida, trabajo, casas, ropa, creencias.'),
+  B('Despedida',1,'Resume la noticia principal y despide el programa. Sintonía de cierre.')]},
+ entrevista:{n:'Entrevista a un personaje histórico',b:[
+  B('Presentación',1,'Presenta al personaje: quién es, cuándo y dónde vivió. Ej.: Cleopatra, Alejandro Magno, Abderramán III.'),
+  B('Orígenes',2,'¿Dónde nació? ¿Cómo era su familia y su grupo social?'),
+  B('Su gran momento',3,'¿Qué hizo para pasar a la historia?'),
+  B('La pregunta difícil',2,'Pregúntale por un error, una guerra o algo polémico que hizo.'),
+  B('Su época',2,'¿Cómo era la sociedad en la que vivió? ¿Quién mandaba y quién trabajaba?'),
+  B('Despedida y fuentes',1,'Da las gracias al personaje y di de dónde habéis sacado la información.')]},
+ debate:{n:'Debate histórico',b:[
+  B('Presentación del tema',1,'Plantea la pregunta. Ej.: «¿Fue buena idea dejar de ser nómadas y hacerse agricultores?».'),
+  B('Primera postura',2,'Una persona defiende el «sí» con tres argumentos.'),
+  B('Segunda postura',2,'Otra persona defiende el «no» con tres argumentos.'),
+  B('Réplicas',3,'Cada parte responde a la otra. El moderador da y quita la palabra.'),
+  B('Llamadas de los oyentes',2,'Oyentes de la época llaman al programa: un campesino, una sacerdotisa, un soldado…'),
+  B('Conclusión',1,'El moderador resume las dos posturas y dice qué ocurrió en realidad.')]},
+ novela:{n:'Radionovela histórica',b:[
+  B('Sintonía y narrador',1,'El narrador sitúa la escena: lugar, época y personajes.'),
+  B('Escena 1: el problema',3,'Los personajes tienen un problema propio de su época (una sequía, un asedio, un impuesto…).'),
+  B('Escena 2: el conflicto',3,'La situación se complica. Usad efectos de sonido para crear ambiente.'),
+  B('Escena 3: el desenlace',3,'¿Cómo termina la historia?'),
+  B('¿Qué pasó de verdad?',2,'El narrador explica qué parte es real y qué parte habéis inventado.')]},
+ cronica:{n:'Crónica en directo',b:[
+  B('Conexión',1,'«Conectamos en directo con nuestro reportero en…». Lugar, fecha y acontecimiento.'),
+  B('¿Qué está pasando?',3,'Describe el acontecimiento como si lo estuvieras viendo.'),
+  B('Testigos',3,'Entrevista a dos personas de grupos sociales distintos (un noble y un campesino, un ciudadano y un esclavo…).'),
+  B('Causas',2,'¿Por qué ha pasado esto?'),
+  B('Consecuencias',2,'¿Qué va a cambiar a partir de ahora?'),
+  B('Devolvemos la conexión',1,'Despedida del reportero y vuelta al estudio.')]}
+};
+/* Programa de ejemplo completo para que el alumnado vea cómo se hace */
+const EJ={nombre:'Radio Foro',epoca:'Roma, 15 de marzo del año 44 a. C.',grupo:'Programa de ejemplo',roles:{loc:'Locutora y Locutor 2',tec:'Técnico de sonido',gui:'',doc:''},tpl:'info',blocks:[
+ {t:'Sintonía y saludo',m:1,h:'Di el nombre del programa, el lugar y la fecha.',g:`[TÉCNICO: lanza la SINTONÍA (tecla Q). Cuando termine, abre el micro.]
+
+LOCUTORA: ¡Ave, oyentes! Buenos días y bienvenidos a «Radio Foro», el informativo de Roma. Hoy es 15 de marzo del año 44 antes de Cristo: los idus de marzo. Y hoy Roma ya no es la misma. Os lo contamos todo.`},
+ {t:'Titulares',m:1,h:'Tres noticias, una frase cada una. Una ráfaga entre ellas.',g:`LOCUTORA: Estos son nuestros titulares.
+[RÁFAGA (tecla W)]
+Primero: Julio César ha sido asesinado esta mañana en una reunión del Senado.
+[RÁFAGA]
+Segundo: los conspiradores dicen que lo han hecho para salvar la República.
+[RÁFAGA]
+Tercero: el pueblo de Roma, entre el miedo y la rabia, se reúne en el Foro.`},
+ {t:'Noticia principal',m:3,h:'¿Qué ha pasado, dónde, cuándo, quién y por qué?',g:`LOCUTOR 2: Julio César era el hombre más poderoso de Roma. Había conquistado la Galia y había ganado una guerra civil. Hace solo un mes se hizo nombrar dictador para toda la vida.
+
+LOCUTORA: Y eso no gustó a muchos senadores. Pensaban que César quería convertirse en rey. Y los romanos no querían reyes: los habían expulsado hacía más de 450 años.
+
+LOCUTOR 2: Esta mañana, César ha llegado a la reunión del Senado, en la curia del teatro de Pompeyo. Un grupo de senadores lo ha rodeado y lo ha apuñalado. Se habla de veintitrés puñaladas.
+
+LOCUTORA: Al frente de la conspiración estaban Marco Junio Bruto, un hombre de confianza de César, y Cayo Casio.`},
+ {t:'Conexión con el reportero',m:3,h:'Un compañero cuenta lo que «ve». Usad efectos de ambiente.',g:`LOCUTORA: Conectamos con nuestro reportero, que está en el Foro. ¿Qué está pasando ahí?
+
+[TÉCNICO: lanza MULTITUD (tecla D) y baja un poco el canal de cuñas cuando hable el reportero.]
+
+REPORTERO: ¡Aquí hay muchísima gente! Nadie sabe qué va a pasar ahora. Los conspiradores se han refugiado en el Capitolio. Unos los llaman libertadores; otros gritan que son unos asesinos.
+
+REPORTERO: Tengo a mi lado a un panadero. Dígame, ¿qué piensa usted?
+PANADERO: ¡César ayudaba al pueblo! Repartía trigo y organizaba espectáculos. Los senadores solo piensan en ellos mismos.
+
+REPORTERO: Y aquí tenemos a una mujer de una familia noble.
+MUJER NOBLE: César se comportaba como un rey. Roma es una República: la gobiernan el Senado y los cónsules, no un solo hombre.
+
+REPORTERO: Devuelvo la conexión al estudio.`},
+ {t:'Vida cotidiana',m:2,h:'Cómo vive la gente: casas, comida, trabajo, diversiones.',g:`LOCUTOR 2: ¿Y cómo es la vida en Roma? Es la ciudad más grande del Mediterráneo: aquí viven cientos de miles de personas.
+
+LOCUTORA: La mayoría vive en ínsulas, edificios de pisos de alquiler de varias plantas, que se incendian con facilidad. Las familias ricas viven en domus, casas con un patio en el centro.
+
+LOCUTOR 2: Los ciudadanos pobres reciben trigo del Estado. Para divertirse, la gente va a los baños públicos o a ver carreras de carros en el Circo Máximo.
+
+LOCUTORA: Pero no todos son ciudadanos libres. En Roma viven muchas personas esclavizadas, que no tienen derechos y trabajan para sus dueños.`},
+ {t:'Despedida',m:1,h:'Resume la noticia y despide el programa.',g:`LOCUTORA: Resumimos: Julio César ha muerto asesinado en el Senado, y Roma no sabe qué pasará ahora.
+
+LOCUTOR 2: Nosotros, desde el futuro, sí lo sabemos: habrá nuevas guerras civiles. En el año 27 a. C., Octavio, el hijo adoptivo de César, se convertirá en Augusto, el primer emperador de Roma. Será el final de la República.
+
+LOCUTORA: Esto ha sido «Radio Foro». ¡Vale, oyentes! («Vale» significa «adiós» en latín).
+
+[TÉCNICO: cierra el micro y lanza el CIERRE (tecla E).]
+
+FUENTES: libro de texto de Geografía e Historia; Suetonio, «Vida de los doce césares».`}]};
+const clone=o=>JSON.parse(JSON.stringify(o));
+const DEF={nombre:'Mi programa',epoca:'',grupo:'',roles:{loc:'',tec:'',gui:'',doc:''},tpl:'info',blocks:clone(TPL.info.b)};
+function clean(o){const p=clone(DEF);if(!o||typeof o!=='object')return p;
+  for(const k of ['nombre','epoca','grupo'])if(typeof o[k]==='string')p[k]=o[k].slice(0,120);
+  if(o.roles)for(const k in p.roles)if(typeof o.roles[k]==='string')p.roles[k]=o.roles[k].slice(0,120);
+  if(typeof o.tpl==='string')p.tpl=o.tpl;
+  if(Array.isArray(o.blocks))p.blocks=o.blocks.slice(0,60).map(b=>({t:String(b.t||'Bloque').slice(0,120),m:Math.min(120,Math.max(.5,+b.m||2)),h:String(b.h||'').slice(0,300),g:String(b.g||'').slice(0,20000)}));
+  return p}
+let plan=clean(store.get('radio-plan',null)||EJ);
+const save=()=>store.set('radio-plan',plan);
+function renderFields(){document.querySelectorAll('[data-f]').forEach(el=>{const [a,b]=el.dataset.f.split('.');el.value=b?plan[a][b]:plan[a]})}
+document.querySelectorAll('[data-f]').forEach(el=>el.addEventListener('input',()=>{const [a,b]=el.dataset.f.split('.');if(b)plan[a][b]=el.value;else plan[a]=el.value;save()}));
+renderFields();
+
+/* ---------- Audio: buses ---------- */
+const ctx=new (window.AudioContext||window.webkitAudioContext)();
+document.addEventListener('pointerdown',()=>{if(ctx.state!=='running')ctx.resume()},true);
+document.addEventListener('keydown',()=>{if(ctx.state!=='running')ctx.resume()},true);
+const SR=ctx.sampleRate;
+const mkAn=()=>{const a=ctx.createAnalyser();a.fftSize=1024;return a};
+const prog=ctx.createGain();
+const recDest=ctx.createMediaStreamDestination();prog.connect(recDest);
+const monitor=ctx.createGain();monitor.connect(ctx.destination);
+const masterAn=mkAn();prog.connect(masterAn);
+
+const STRIPS=[{id:'mic',n:'Micro',s:'Locución'},{id:'a',n:'Plato A',s:'Música'},{id:'b',n:'Plato B',s:'Música'},{id:'cart',n:'Cuñas',s:'Efectos'}];
+const ch={};
+STRIPS.forEach(s=>{
+  const input=ctx.createGain(),duckG=ctx.createGain(),fader=ctx.createGain(),a=mkAn(),mon=ctx.createGain();
+  input.connect(duckG);duckG.connect(fader);fader.connect(a);fader.connect(prog);fader.connect(mon);mon.connect(monitor);
+  if(s.id==='mic')mon.gain.value=0;
+  ch[s.id]={input,duckG,fader,a,mon,on:s.id!=='mic',vol:.8,level:0,ducked:false};
+});
+const master={vol:.9,level:0};
+const gainOf=v=>v*v;
+const dbTxt=v=>v<=0?'−∞':(20*Math.log10(gainOf(v))).toFixed(0).replace('-','−')+' dB';
+function apply(id){const c=ch[id];c.fader.gain.setTargetAtTime(c.on?gainOf(c.vol):0,ctx.currentTime,.02);paintStrip(id)}
+function applyMaster(){const g=gainOf(master.vol);prog.gain.setTargetAtTime(g,ctx.currentTime,.02);monitor.gain.setTargetAtTime(g,ctx.currentTime,.02);$('#v-mas').textContent=dbTxt(master.vol)}
+
+$('#strips').innerHTML=STRIPS.map(s=>`<div class="strip" data-id="${s.id}"><b>${s.n}</b><small>${s.s}</small>
+<div class="sv"><div class="vu" id="vu-${s.id}"><i></i></div><input type="range" class="fad" id="f-${s.id}" min="0" max="100" value="80" aria-label="Volumen ${s.n}"></div>
+<span class="db" id="v-${s.id}"></span><button class="onb" id="on-${s.id}">ON</button></div>`).join('')+
+`<div class="strip master"><b>Máster</b><small>Programa</small><div class="sv"><div class="vu" id="vu-mas"><i></i></div><input type="range" class="fad" id="f-mas" min="0" max="100" value="90" aria-label="Volumen máster"></div><span class="db" id="v-mas"></span><span class="db">PGM</span></div>`;
+function paintStrip(id){const c=ch[id];$('#v-'+id).textContent=dbTxt(c.vol);const b=$('#on-'+id);b.classList.toggle('on',c.on);b.textContent=id==='mic'?(c.on?'ABIERTO':'CERRADO'):(c.on?'ON':'OFF')}
+STRIPS.forEach(s=>{$('#f-'+s.id).addEventListener('input',e=>{ch[s.id].vol=e.target.value/100;apply(s.id)});$('#on-'+s.id).addEventListener('click',()=>toggleOn(s.id));apply(s.id)});
+$('#f-mas').addEventListener('input',e=>{master.vol=e.target.value/100;applyMaster()});applyMaster();
+async function toggleOn(id){if(id==='mic'&&!micOn){await enableMic();if(!micOn)return}ch[id].on=!ch[id].on;apply(id)}
+
+/* ---------- Micrófono y efectos de voz ---------- */
+let micOn=false;
+const micIn=ctx.createGain();
+async function enableMic(){
+  try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:true,autoGainControl:true}});
+    ctx.createMediaStreamSource(st).connect(micIn);micOn=true;$('#micbtn').textContent='Micrófono activado';$('#micbtn').disabled=true;$('#msg').textContent=''}
+  catch(e){$('#msg').textContent='No se pudo usar el micrófono. Abre este archivo en Chrome o Edge y permite el acceso al micrófono.'}
+}
+$('#micbtn').addEventListener('click',enableMic);
+$('#micmon').addEventListener('change',e=>ch.mic.mon.gain.setTargetAtTime(e.target.checked?1:0,ctx.currentTime,.02));
+const biq=(type,f,g=0,q=.8)=>{const b=ctx.createBiquadFilter();b.type=type;b.frequency.value=f;b.gain.value=g;b.Q.value=q;return b};
+const shaper=k=>{const w=ctx.createWaveShaper(),c=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;c[i]=Math.tanh(k*x)/Math.tanh(k)}w.curve=c;return w};
+// chisporroteo de radio antigua (solo suena con el micro abierto y el efecto activo)
+const crackle=ctx.createBuffer(1,SR*3,SR);{const d=crackle.getChannelData(0);let y=0;for(let i=0;i<d.length;i++){y+=.2*((Math.random()*2-1)-y);d[i]=y*.05+(Math.random()<.0008?(Math.random()*2-1)*.5:0)}}
+const crG=ctx.createGain();crG.gain.value=0;crG.connect(ch.mic.input);
+{const s=ctx.createBufferSource();s.buffer=crackle;s.loop=true;s.connect(crG);s.start()}
+const imp=ctx.createBuffer(2,SR*3,SR);for(let c=0;c<2;c++){const d=imp.getChannelData(c);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3)}
+let fxNodes=[];
+function setFx(kind){
+  micIn.disconnect();fxNodes.forEach(n=>n.disconnect());fxNodes=[];crG.gain.setTargetAtTime(0,ctx.currentTime,.02);
+  const chain=list=>{fxNodes.push(...list);let prev=micIn;list.forEach(n=>{prev.connect(n);prev=n});prev.connect(ch.mic.input)};
+  if(kind==='radio'){chain([biq('highpass',380),biq('lowpass',3000),biq('peaking',1400,7,1),shaper(2.5)]);crG.gain.setTargetAtTime(1,ctx.currentTime,.02)}
+  else if(kind==='tel')chain([biq('highpass',600),biq('lowpass',2300),biq('peaking',1700,9,1.2),shaper(5)]);
+  else if(kind==='eco'){micIn.connect(ch.mic.input);const cv=ctx.createConvolver(),w=ctx.createGain();cv.buffer=imp;w.gain.value=.55;micIn.connect(cv);cv.connect(w);w.connect(ch.mic.input);fxNodes.push(cv,w)}
+  else micIn.connect(ch.mic.input);
+}
+$('#fx').addEventListener('change',e=>setFx(e.target.value));setFx('normal');
+
+/* ---------- Platos A y B ---------- */
+const P={};
+$('#decks').innerHTML=['a','b'].map(id=>`<section class="card deck" id="deck-${id}">
+<header><h2>Plato ${id.toUpperCase()} <kbd>${id==='a'?1:2}</kbd></h2><label class="chk"><input type="checkbox" class="auto" checked> Seguir con la siguiente</label></header>
+<div class="now"><span class="tt">Sin música cargada</span><span class="rem">−00:00</span></div>
+<div class="bar" title="Haz clic para saltar"><i></i></div>
+<div class="tm"><span class="el">00:00</span><span class="du">00:00</span></div>
+<div class="ctl"><button class="play">Play</button><button class="stop">Stop</button><button class="fin">Fade in</button><button class="fout">Fade out</button>
+<label class="btn">Añadir música<input type="file" accept="audio/*" multiple hidden></label></div>
+<ol class="pl"></ol></section>`).join('');
+['a','b'].forEach(id=>{
+  const d=$('#deck-'+id),q=s=>d.querySelector(s),el=new Audio();
+  const fade=ctx.createGain();ctx.createMediaElementSource(el).connect(fade);fade.connect(ch[id].input);
+  const p=P[id]={id,el,fade,q,list:[],idx:-1};
+  el.addEventListener('ended',()=>{if(q('.auto').checked&&p.idx<p.list.length-1){cue(p,p.idx+1);play(p)}else el.currentTime=0;renderPl(p)});
+  el.addEventListener('loadedmetadata',()=>{if(p.list[p.idx])p.list[p.idx].dur=el.duration;renderPl(p)});
+  el.addEventListener('play',()=>q('.play').textContent='Pausa');
+  el.addEventListener('pause',()=>q('.play').textContent='Play');
+  q('.play').onclick=()=>toggle(p);
+  q('.stop').onclick=()=>{el.pause();el.currentTime=0;resetFade(p)};
+  q('.fin').onclick=()=>fadeIn(p);
+  q('.fout').onclick=()=>fadeOut(p);
+  q('input[type=file]').onchange=e=>{addFiles(p,e.target.files);e.target.value=''};
+  q('.bar').onclick=e=>{if(!el.duration)return;const r=e.currentTarget.getBoundingClientRect();el.currentTime=(e.clientX-r.left)/r.width*el.duration};
+  d.addEventListener('dragover',e=>{e.preventDefault();d.classList.add('drag')});
+  d.addEventListener('dragleave',()=>d.classList.remove('drag'));
+  d.addEventListener('drop',e=>{e.preventDefault();d.classList.remove('drag');addFiles(p,e.dataTransfer.files)});
+  q('.pl').addEventListener('click',e=>{const li=e.target.closest('li[data-i]');if(!li)return;const i=+li.dataset.i;
+    if(e.target.closest('.x')){URL.revokeObjectURL(p.list[i].url);p.list.splice(i,1);if(i===p.idx){el.pause();el.removeAttribute('src');p.idx=-1}else if(i<p.idx)p.idx--;renderPl(p);return}
+    cue(p,i)});
+  renderPl(p);
+});
+function addFiles(p,files){for(const f of files)if(f.type.startsWith('audio')||/\.(mp3|wav|ogg|m4a|aac|flac|webm)$/i.test(f.name))p.list.push({name:f.name.replace(/\.[^.]+$/,''),url:URL.createObjectURL(f),dur:0});if(p.idx<0&&p.list.length)cue(p,0);renderPl(p)}
+function cue(p,i){p.idx=i;p.el.src=p.list[i].url;resetFade(p);renderPl(p)}
+function resetFade(p){clearTimeout(p.ft);const g=p.fade.gain;g.cancelScheduledValues(ctx.currentTime);g.setValueAtTime(1,ctx.currentTime)}
+function play(p,keep){if(p.idx<0){if(!p.list.length)return;cue(p,0)}if(!keep)resetFade(p);ctx.resume();p.el.play().catch(()=>{})}
+function toggle(p){p.el.paused?play(p):p.el.pause()}
+function fadeIn(p){const g=p.fade.gain,t=ctx.currentTime;clearTimeout(p.ft);g.cancelScheduledValues(t);g.setValueAtTime(.0001,t);g.linearRampToValueAtTime(1,t+3);play(p,true)}
+function fadeOut(p){if(p.el.paused)return;const g=p.fade.gain,t=ctx.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(0,t+3);clearTimeout(p.ft);p.ft=setTimeout(()=>{p.el.pause();resetFade(p)},3050)}
+function renderPl(p){const t=p.list[p.idx];p.q('.tt').textContent=t?t.name:'Sin música cargada';
+  p.q('.pl').innerHTML=p.list.length?p.list.map((s,i)=>`<li data-i="${i}" class="${i===p.idx?'cur':''}"><span class="d">${i+1}</span><span class="n">${esc(s.name)}</span><span class="d">${s.dur?fmt(s.dur):''}</span><button class="x" aria-label="Quitar">×</button></li>`).join('')
+  :'<li class="empty">Arrastra aquí música o pulsa «Añadir música».</li>'}
+
+/* ---------- Cuñas y efectos sintetizados ---------- */
+function buf(d,fill){const n=Math.floor(d*SR),b=ctx.createBuffer(2,n,SR),L=b.getChannelData(0);fill(L,n);let pk=0;for(let i=0;i<n;i++)pk=Math.max(pk,Math.abs(L[i]));if(pk>.9)for(let i=0;i<n;i++)L[i]*=.9/pk;b.getChannelData(1).set(L);return b}
+const rnd=()=>Math.random()*2-1;
+const tone=(L,n,f,t0,len,amp,dec,harm=0)=>{const s0=Math.floor(t0*SR),s1=Math.min(n,s0+Math.floor(len*SR));for(let i=s0;i<s1;i++){const t=(i-s0)/SR,e=Math.exp(-t*dec)*Math.min(1,t*200);L[i]+=amp*e*(Math.sin(6.2832*f*t)+harm*Math.sin(6.2832*f*2*t))}};
+const bell=(L,n,f,t0,amp)=>[[.5,.6,.6],[1,1,.9],[1.19,.5,1.2],[1.5,.4,1.5],[2,.35,1.8],[2.5,.25,2.4],[3,.15,3]].forEach(([r,a,d])=>tone(L,n,f*r,t0,4,amp*a,d));
+const hit=(L,n,t0,amp,len,dec,bodyF,bodyAmp)=>{const s0=Math.floor(t0*SR),m=Math.min(n-s0,Math.floor(len*SR));let ph=0;for(let j=0;j<m;j++){const t=j/SR;ph+=6.2832*(bodyF+bodyF*1.2*Math.exp(-t*25))/SR;L[s0+j]+=amp*(rnd()*Math.exp(-t*dec)+bodyAmp*Math.sin(ph)*Math.exp(-t*dec/4))}};
+const G={
+  sint:()=>buf(3.2,(L,n)=>{[523.25,659.25,783.99].forEach((f,k)=>tone(L,n,f,k*.16,1.5,.22,3,.3));[523.25,659.25,783.99,1046.5].forEach(f=>tone(L,n,f,.62,2.5,.13,1.6,.25))}),
+  whoosh:()=>buf(1.5,(L,n)=>{let y=0;for(let i=0;i<n;i++){const x=i/n,a=.015+.35*Math.sin(Math.PI*x)**3;y+=a*(rnd()-y);L[i]=y*Math.sin(Math.PI*x)**2*1.6}}),
+  close:()=>buf(2.8,(L,n)=>{[783.99,659.25,523.25].forEach((f,k)=>tone(L,n,f,k*.22,.8,.22,4,.4));tone(L,n,392,.7,2,.28,1.8,.4);tone(L,n,523.25,.7,2,.14,1.8,.2)}),
+  pips:()=>buf(5.7,(L,n)=>{for(let k=0;k<6;k++)tone(L,n,1000,k,k<5?.1:.5,.35,0)}),
+  claps:()=>buf(3.5,(L,n)=>{for(let c=0;c<420;c++){const t=Math.random()**.7*3,s0=Math.floor(t*SR),g=.25*(1-t/3.6)*(.5+Math.random()*.5);for(let j=0;j<700&&s0+j<n;j++)L[s0+j]+=g*rnd()*Math.exp(-j/110)}}),
+  roll:()=>buf(2.6,(L,n)=>{for(let k=0;k<44;k++)hit(L,n,k*.045,.12+.3*k/44,.04,60,180,.3);hit(L,n,2,.5,.6,5,70,.8)}),
+  crowd:()=>buf(4.5,(L,n)=>{let a=0,b=0;const v=Array.from({length:10},()=>[3+Math.random()*4,Math.random()*6.28]);for(let i=0;i<n;i++){const t=i/SR,w=rnd();a+=.25*(w-a);b+=.03*(w-b);let m=0;for(const [f,ph] of v)m+=Math.max(0,Math.sin(6.2832*f*t+ph));const env=Math.min(1,t/.6,(4.5-t)/.8);L[i]=(a-b)*m*env*.9}}),
+  bells:()=>buf(6,(L,n)=>{[0,1.1,2.2,3.3].forEach((t,k)=>bell(L,n,k%2?311:392,t,.16))}),
+  horses:()=>buf(4,(L,n)=>{for(let c=0;c*.42<3.6;c++)[0,.1,.2].forEach((o,k)=>{const t=c*.42+o,env=Math.min(1,t/.8,(4-t)/.8);hit(L,n,t,.35*env*(k===2?1.2:.9),.08,70,260+k*30,.6)})}),
+  drums:()=>buf(4.5,(L,n)=>{[0,.5,1,1.25,2,2.5,3,3.25].forEach((t,k)=>hit(L,n,t,k%4===3?.4:.55,.9,6,48,1.2))}),
+  morse:()=>{const code='.... .. ... - --- .-. .. .-',u=.075;let len=0;for(const c of code)len+=c===' '?3*u:(c==='.'?u:3*u)+u;
+    return buf(len+.4,(L,n)=>{let t=.1;for(const c of code){if(c===' '){t+=2*u;continue}const d=c==='.'?u:3*u,s0=Math.floor(t*SR),m=Math.floor(d*SR);for(let j=0;j<m&&s0+j<n;j++){const e=Math.min(1,j/80,(m-j)/80);L[s0+j]+=.35*e*Math.sin(6.2832*800*j/SR)}t+=d+u}})},
+  tuning:()=>buf(3.2,(L,n)=>{let ph=0,y=0;for(let i=0;i<n;i++){const t=i/SR,f=300+1700*Math.abs(Math.cos(t*1.3));ph+=6.2832*f/SR;y+=.3*(rnd()-y);const env=Math.min(1,t/.2,(3.2-t)/.4);L[i]=env*(y*.35+.12*Math.sin(ph)+(Math.random()<.002?rnd()*.6:0))}})
+};
+const KEYS='QWERASDFZXCV';
+const pads=[['Sintonía','#ef3b2d','sint'],['Ráfaga','#3d8bfd','whoosh'],['Cierre','#2ec4b6','close'],['Señal horaria','#f2c230','pips'],
+  ['Aplausos','#3fbf5f','claps'],['Redoble','#ff8a3d','roll'],['Multitud','#c9a56b','crowd'],['Campanas','#b980f0','bells'],
+  ['Caballos','#a0703a','horses'],['Tambores de guerra','#c0392b','drums'],['Telégrafo','#8fb3c9','morse'],['Radio antigua','#9b9483','tuning']]
+  .map(([n,c,g],i)=>({n,c,buf:G[g](),k:KEYS[i]}));
+const GROUPS={0:'Programa',4:'Ambiente',8:'Época'};
+$('#pads').innerHTML=pads.map((p,i)=>(GROUPS[i]?`<span class="padgroup">${GROUPS[i]}</span>`:'')+`<div class="pad" style="--c:${p.c}"><button class="pb" id="pad-${i}"></button><button class="pchg" data-i="${i}" title="Cargar otro audio en este botón">Cambiar</button></div>`).join('');
+function paintPad(i){const p=pads[i],b=$('#pad-'+i);b.classList.toggle('on',!!p.src);
+  b.innerHTML=`<span>${esc(p.n)}</span><span class="meta"><kbd>${p.k}</kbd><span class="pt">${fmt(p.buf.duration)}</span></span>`;b.style.setProperty('--p','0%')}
+pads.forEach((p,i)=>{paintPad(i);$('#pad-'+i).onclick=()=>playPad(i)});
+let padTarget=-1;
+$('#pads').addEventListener('click',e=>{const b=e.target.closest('.pchg');if(b){padTarget=+b.dataset.i;$('#padfile').click()}});
+$('#padfile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f||padTarget<0)return;const p=pads[padTarget];
+  try{const b=await ctx.decodeAudioData(await f.arrayBuffer());stopPad(padTarget);p.buf=b;p.n=f.name.replace(/\.[^.]+$/,'').slice(0,28);paintPad(padTarget)}catch(err){$('#msg').textContent='Ese archivo de audio no se pudo leer.'}});
+function stopPad(i){const p=pads[i];if(!p.src)return;const t=ctx.currentTime;p.g.gain.setTargetAtTime(0,t,.02);p.src.stop(t+.1);p.src=null;paintPad(i)}
+function playPad(i){const p=pads[i];if(p.src)return stopPad(i);ctx.resume();
+  const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=p.buf;s.connect(g);g.connect(ch.cart.input);s.start();
+  p.src=s;p.g=g;p.t0=ctx.currentTime;s.onended=()=>{if(p.src===s){p.src=null;paintPad(i)}};paintPad(i)}
+
+/* ---------- Escaleta, guion y guion en pantalla ---------- */
+let cur=0,curT0=performance.now();const openG=new Set();
+$('#tpl').innerHTML='<option value="" disabled>Plantilla…</option>'+Object.entries(TPL).map(([k,t])=>`<option value="${k}">${esc(t.n)}</option>`).join('');
+$('#tpl').value=TPL[plan.tpl]?plan.tpl:'';
+$('#tpl').addEventListener('change',e=>{const k=e.target.value;
+  if(plan.blocks.some(b=>b.g.trim())&&!confirm('¿Cambiar de plantilla? Se borrarán los bloques y los guiones que habéis escrito. Si queréis conservarlos, pulsad antes «Guardar guion».')){e.target.value=plan.tpl;return}
+  plan.tpl=k;plan.blocks=clone(TPL[k].b);openG.clear();save();go(0)});
+$('#ej').addEventListener('click',()=>{
+  if(plan.blocks.some(b=>b.g.trim())&&JSON.stringify(plan.blocks)!==JSON.stringify(clean(EJ).blocks)&&!confirm('Se cargará el programa de ejemplo y se borrará lo que tenéis ahora. Si queréis conservarlo, pulsad antes «Guardar guion». ¿Continuar?'))return;
+  plan=clean(EJ);save();renderFields();$('#tpl').value=plan.tpl;openG.clear();openG.add(0);go(0)});
+function renderRows(){let acc=0;
+  $('#rows').innerHTML=plan.blocks.map((b,i)=>{const s=acc;acc+=b.m*60;const o=openG.has(i);return `<li data-i="${i}" class="${i===cur?'now':''}">
+<button class="st" title="Ir a este bloque">${i+1}<small>${fmt(s)}</small></button>
+<div class="ttl"><input type="text" class="et" value="${esc(b.t)}" aria-label="Nombre del bloque">${b.h?`<span class="h">${esc(b.h)}</span>`:''}</div>
+<label class="mn"><input type="number" class="em" min="0.5" step="0.5" value="${b.m}" aria-label="Minutos"> min</label>
+<div class="btns"><button class="gb${b.g.trim()?' has':''}">${o?'Cerrar guion':(b.g.trim()?'Guion ✓':'Guion')}</button><button class="up" aria-label="Subir bloque" ${i?'':'disabled'}>↑</button><button class="x" aria-label="Quitar bloque">×</button></div>
+${o?`<textarea class="gt" rows="6" placeholder="Escribid aquí lo que vais a decir en este bloque…">${esc(b.g)}</textarea>`:''}</li>`}).join('');
+  $('#total').textContent=`Plantilla: ${TPL[plan.tpl]?TPL[plan.tpl].n:'personalizada'} · ${plan.blocks.length} bloques · duración prevista ${Math.round(acc/60)} min`;
+  renderPrompt()}
+function renderPrompt(){const b=plan.blocks[cur],n=plan.blocks.length;
+  $('#pnum').textContent=b?`Guion en pantalla · bloque ${cur+1} de ${n}`:'Guion en pantalla';
+  $('#ptitle').textContent=b?b.t:'La escaleta está vacía';
+  $('#phint').textContent=b?b.h:'Elegid una plantilla o añadid bloques abajo.';
+  const has=b&&b.g.trim();$('#ptext').textContent=has?b.g:'Este bloque aún no tiene guion. Escribidlo abajo, en la escaleta, con el botón «Guion».';$('#ptext').classList.toggle('empty',!has);
+  $('#prev').disabled=cur<=0;$('#next').disabled=cur>=n-1}
+function go(i){cur=Math.max(0,Math.min(plan.blocks.length-1,i));curT0=performance.now();renderRows();$('#ptext').scrollTop=0}
+$('#prev').onclick=()=>go(cur-1);$('#next').onclick=()=>go(cur+1);
+$('#rows').addEventListener('change',e=>{const li=e.target.closest('li');if(!li||e.target.classList.contains('gt'))return;const b=plan.blocks[+li.dataset.i];
+  if(e.target.classList.contains('et'))b.t=e.target.value.slice(0,120);else if(e.target.classList.contains('em'))b.m=Math.min(120,Math.max(.5,+e.target.value||2));save();renderRows()});
+$('#rows').addEventListener('input',e=>{if(!e.target.classList.contains('gt'))return;const i=+e.target.closest('li').dataset.i;plan.blocks[i].g=e.target.value;save();if(i===cur)renderPrompt()});
+$('#rows').addEventListener('click',e=>{const li=e.target.closest('li');if(!li)return;const i=+li.dataset.i;
+  if(e.target.closest('.st'))go(i);
+  else if(e.target.closest('.gb')){openG.has(i)?openG.delete(i):openG.add(i);renderRows();const t=li.parentNode.children[i]?.querySelector('textarea');if(t)t.focus()}
+  else if(e.target.closest('.up')){const bl=plan.blocks;[bl[i-1],bl[i]]=[bl[i],bl[i-1]];openG.clear();if(cur===i)cur--;else if(cur===i-1)cur++;save();renderRows()}
+  else if(e.target.closest('.x')){if(plan.blocks[i].g.trim()&&!confirm('¿Quitar este bloque y su guion?'))return;plan.blocks.splice(i,1);openG.clear();if(cur>=plan.blocks.length)cur=Math.max(0,plan.blocks.length-1);save();renderRows()}});
+$('#addf').addEventListener('submit',e=>{e.preventDefault();const t=$('#addt').value.trim();if(!t)return;plan.blocks.push({t:t.slice(0,120),m:Math.max(.5,+$('#addm').value||2),h:'',g:''});$('#addt').value='';save();renderRows()});
+$('#save').addEventListener('click',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(plan,null,1)],{type:'application/json'}));
+  a.download=fileName(`guion ${plan.grupo||''} ${plan.nombre||'programa'}`)+'.json';document.body.appendChild(a);a.click();a.remove()});
+$('#open').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{plan=clean(JSON.parse(await f.text()));save();renderFields();$('#tpl').value=TPL[plan.tpl]?plan.tpl:'';openG.clear();go(0);$('#msg').textContent=''}
+  catch(err){$('#msg').textContent='Ese archivo no es un guion de este estudio.'}});
+renderRows();
+
+/* ---------- Grabación ---------- */
+let rec=null,chunks=[],recT0=0,takeN=0;const takes=[];
+$('#rec').addEventListener('click',()=>{
+  if(rec){rec.stop();return}
+  if(!window.MediaRecorder){$('#msg').textContent='Este navegador no puede grabar. Usa Chrome o Edge.';return}
+  ctx.resume();
+  const mime=['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/webm','audio/mp4'].find(m=>MediaRecorder.isTypeSupported(m));
+  rec=new MediaRecorder(recDest.stream,mime?{mimeType:mime}:{});chunks=[];
+  rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  rec.onstop=()=>{const type=rec.mimeType||'audio/webm',blob=new Blob(chunks,{type}),ext=type.includes('ogg')?'ogg':type.includes('mp4')?'m4a':'webm';
+    takeN++;const name=fileName(`${plan.grupo?plan.grupo+' - ':''}${plan.nombre||'programa'} ${takeN}`);
+    takes.unshift({name,url:URL.createObjectURL(blob),dur:(performance.now()-recT0)/1000,at:new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}),ext});
+    rec=null;$('#rec').classList.remove('on');$('#rec').textContent='Grabar';$('#rtime').classList.remove('on');renderTakes()};
+  rec.start(1000);recT0=performance.now();$('#rec').classList.add('on');$('#rec').textContent='Parar';$('#rtime').classList.add('on');go(0);
+});
+function renderTakes(){$('#takes').innerHTML=takes.map(t=>`<li><b>${esc(t.name)}</b><span class="chk">${t.at} · ${fmtH(t.dur)}</span><audio controls src="${t.url}"></audio><a href="${t.url}" download="${esc(t.name)}.${t.ext}">Descargar</a></li>`).join('')}
+
+/* ---------- Atajos ---------- */
+addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select')||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
+  const k=e.key.toUpperCase();if(k.length!==1)return;const i=KEYS.indexOf(k);
+  if(i>=0)playPad(i);else if(k==='1')toggle(P.a);else if(k==='2')toggle(P.b);else if(k==='M')toggleOn('mic');else if(k==='N')go(cur+1);else return;e.preventDefault()});
+
+/* ---------- Bucle: vúmetros, ducking, relojes ---------- */
+const tbuf=new Float32Array(1024);
+function lvl(a){a.getFloatTimeDomainData(tbuf);let s=0;for(let i=0;i<tbuf.length;i++)s+=tbuf[i]*tbuf[i];return Math.max(0,Math.min(1,(20*Math.log10(Math.sqrt(s/tbuf.length)+1e-9)+50)/48))}
+let lastSpeech=0,lastTick=-1;
+function frame(){
+  const now=performance.now();
+  STRIPS.forEach(s=>{const c=ch[s.id];c.level=Math.max(lvl(c.a),c.level*.9);$('#vu-'+s.id).style.setProperty('--l',(c.level*100).toFixed(1)+'%')});
+  master.level=Math.max(lvl(masterAn),master.level*.9);$('#vu-mas').style.setProperty('--l',(master.level*100).toFixed(1)+'%');
+  const open=micOn&&ch.mic.on&&ch.mic.vol>0;
+  if(open&&ch.mic.level>.3)lastSpeech=now;
+  const duck=$('#duck').checked&&open&&now-lastSpeech<500;
+  ['a','b'].forEach(id=>{const c=ch[id];if(c.ducked!==duck){c.ducked=duck;c.duckG.gain.setTargetAtTime(duck?.28:1,ctx.currentTime,duck?.08:.45)}});
+  $('#onair').classList.toggle('live',open);
+  ['a','b'].forEach(id=>{const p=P[id],el=p.el,d=el.duration||0,t=el.currentTime||0,r=d-t;
+    p.q('.bar i').style.width=(d?t/d*100:0)+'%';p.q('.el').textContent=fmt(t);p.q('.du').textContent=fmt(d);
+    const rm=p.q('.rem');rm.textContent='−'+fmt(d?r:0);rm.classList.toggle('end',!el.paused&&d>0&&r<10)});
+  pads.forEach((p,i)=>{if(!p.src)return;const e=ctx.currentTime-p.t0,d=p.buf.duration,b=$('#pad-'+i);b.style.setProperty('--p',Math.min(100,e/d*100)+'%');b.querySelector('.pt').textContent='−'+fmt(d-e+.99)});
+  const tick=Math.floor(now/250);
+  if(tick!==lastTick){lastTick=tick;const dt=new Date();
+    $('#clock').textContent=dt.toLocaleTimeString('es-ES',{hour12:false});$('#date').textContent=dt.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
+    $('#rtime').textContent=fmtH(rec?(now-recT0)/1000:0);
+    const b=plan.blocks[cur];if(b){const el=(now-curT0)/1000,pt=$('#ptime');pt.textContent=`En este bloque: ${fmt(el)} de ${fmt(b.m*60)}`+(el>b.m*60?' · ¡tiempo cumplido!':'');pt.classList.toggle('over',el>b.m*60)}}
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

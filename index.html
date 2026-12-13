@@ -176,6 +176,16 @@ body:not(.adv) .desk{grid-template-columns:minmax(0,1fr)}
 .plinks{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .plinks button{min-height:34px;font-size:14px;background:none}
 @media(max-width:520px){.pgo{grid-template-columns:1fr}}
+/* Guion sencillo: una tarjeta por parte, con el cuadro de texto ya abierto */
+body:not(.adv) #rows li{grid-template-columns:44px minmax(0,1fr);background:var(--panel2);border:1px solid var(--line);border-radius:12px;margin-bottom:10px;padding:12px}
+body:not(.adv) #rows li.now{background:#3a1715;border-color:var(--red)}
+body:not(.adv) #rows .mn,body:not(.adv) #rows .btns,body:not(.adv) #rows .st small,body:not(.adv) #addf,body:not(.adv) #openlbl{display:none}
+body:not(.adv) #rows .st{font-size:26px;color:var(--amber)}
+body:not(.adv) #rows .et{font:600 20px "Barlow Condensed",sans-serif;background:none;border:0;padding:0;color:var(--ink);pointer-events:none}
+body:not(.adv) #rows .h{font-size:15px;color:var(--amber)}
+body:not(.adv) #rows textarea{grid-column:2;min-height:110px;font-size:17px}
+#shelp{margin:-4px 0 12px;padding:10px 12px;border-radius:8px;background:#1f2a22;color:#cfe9d4;font-size:15px}
+.adv #shelp{display:none}
 
 .side{display:grid;gap:18px}
 .salaform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}
@@ -229,10 +239,10 @@ body.rol-loc #ptext{font-size:26px;max-height:60vh}
     <details class="card guide" open>
       <summary>Cómo hacer vuestro programa</summary>
       <ol>
-        <li><b>Mirad el ejemplo:</b> «Radio Foro» cuenta la muerte de Julio César. Leed su guion en la escaleta (abajo, botón «Guion») o pulsad «Ver ejemplo» para recuperarlo.</li>
-        <li><b>Elegid una plantilla</b> en la escaleta y escribid arriba el nombre de vuestro programa y el lugar y la fecha de la época.</li>
+        <li><b>Mirad el ejemplo:</b> «Radio Foro» cuenta la muerte de Julio César. Pulsad «Ver ejemplo» (abajo, en «Guion del programa») y leed lo que dicen en cada parte.</li>
+        <li><b>Elegid el tipo de programa</b> (informativo, entrevista, debate…) y escribid arriba el nombre de vuestro programa y el lugar y la fecha de la época.</li>
         <li><b>Repartid los papeles</b> del equipo: quién habla, quién lleva la mesa, quién escribe y quién busca la información.</li>
-        <li><b>Escribid el guion</b> de cada bloque con el botón «Guion». Usad datos de vuestro libro y de fuentes fiables.</li>
+        <li><b>Escribid el guion:</b> en cada parte hay un cuadro; escribid ahí lo que vais a decir. Usad datos de vuestro libro y de fuentes fiables.</li>
         <li><b>Ensayad.</b> Pulsad «🎙 Abrir micro» (arriba) y probad la voz y los efectos de sonido.</li>
         <li><b>¡A grabar!</b> Pulsad «Grabar». El guion sale en pantalla; pasad de bloque con «Siguiente» o la tecla <kbd>N</kbd>.</li>
         <li><b>Guardad el trabajo:</b> al pulsar «Parar», la grabación se guarda sola en la plataforma, en la carpeta de vuestra clase (no cerréis la página hasta que ponga «Guardada»). Si habéis grabado con el móvil, usad «Subir mi programa» en la pantalla de inicio. Pulsad también «Guardar guion» para llevaros el guion.</li>
@@ -312,7 +322,7 @@ body.rol-loc #ptext{font-size:26px;max-height:60vh}
   </div>
 
   <section class="card">
-    <header><h2>Escaleta y guion</h2>
+    <header><h2>Guion del programa</h2>
       <div class="tools">
         <button id="ej">Ver ejemplo</button>
         <select id="tpl" aria-label="Plantilla de programa"></select>
@@ -320,6 +330,7 @@ body.rol-loc #ptext{font-size:26px;max-height:60vh}
         <label class="btn">Abrir guion<input type="file" id="open" accept=".json,application/json" hidden></label>
       </div></header>
     <p class="note" style="margin:-6px 0 10px" id="total"></p>
+    <p id="shelp">✍️ Escribid en cada cuadro lo que vais a decir en esa parte. Al grabar, el texto sale arriba en grande; cuando terminéis una parte, pulsad «Siguiente» (o la tecla <kbd>N</kbd>).</p>
     <ol class="rows" id="rows"></ol>
     <form class="add" id="addf">
       <input type="text" id="addt" placeholder="Nuevo bloque (p. ej. Entrevista a un testigo)" aria-label="Nombre del bloque">
@@ -625,7 +636,7 @@ function playPad(i,fromRoom){const p=pads[i];
 
 /* ---------- Escaleta, guion y guion en pantalla ---------- */
 let cur=0,curT0=performance.now();const openG=new Set();
-$('#tpl').innerHTML='<option value="" disabled>Plantilla…</option>'+Object.entries(TPL).map(([k,t])=>`<option value="${k}">${esc(t.n)}</option>`).join('');
+$('#tpl').innerHTML='<option value="" disabled>Tipo de programa…</option>'+Object.entries(TPL).map(([k,t])=>`<option value="${k}">${esc(t.n)}</option>`).join('');
 $('#tpl').value=TPL[plan.tpl]?plan.tpl:'';
 $('#tpl').addEventListener('change',e=>{const k=e.target.value;
   if(plan.blocks.some(b=>b.g.trim())&&!confirm('¿Cambiar de plantilla? Se borrarán los bloques y los guiones que habéis escrito. Si queréis conservarlos, pulsad antes «Guardar guion».')){e.target.value=plan.tpl;return}
@@ -633,30 +644,33 @@ $('#tpl').addEventListener('change',e=>{const k=e.target.value;
 $('#ej').addEventListener('click',()=>{
   if(plan.blocks.some(b=>b.g.trim())&&JSON.stringify(plan.blocks)!==JSON.stringify(clean(EJ).blocks)&&!confirm('Se cargará el programa de ejemplo y se borrará lo que tenéis ahora. Si queréis conservarlo, pulsad antes «Guardar guion». ¿Continuar?'))return;
   plan=clean(EJ);save();syncAll();renderFields();$('#tpl').value=plan.tpl;openG.clear();openG.add(0);renderRows();go(0)});
+const isSimple=()=>!document.body.classList.contains('adv');
+const isOpen=i=>isSimple()||openG.has(i);
+const W=()=>isSimple()?'parte':'bloque';
 function renderRows(){let acc=0;
-  $('#rows').innerHTML=plan.blocks.map((b,i)=>{const s=acc;acc+=b.m*60;const o=openG.has(i);return `<li data-i="${i}" class="${i===cur?'now':''}">
+  $('#rows').innerHTML=plan.blocks.map((b,i)=>{const s=acc;acc+=b.m*60;const o=isOpen(i);return `<li data-i="${i}" class="${i===cur?'now':''}">
 <button class="st" title="Ir a este bloque">${i+1}<small>${fmt(s)}</small></button>
 <div class="ttl"><input type="text" class="et" value="${esc(b.t)}" aria-label="Nombre del bloque">${b.h?`<span class="h">${esc(b.h)}</span>`:''}</div>
 <label class="mn"><input type="number" class="em" min="0.5" step="0.5" value="${b.m}" aria-label="Minutos"> min</label>
 <div class="btns"><button class="gb${b.g.trim()?' has':''}">${o?'Cerrar guion':(b.g.trim()?'Guion ✓':'Guion')}</button><button class="up" aria-label="Subir bloque" ${i?'':'disabled'}>↑</button><button class="x" aria-label="Quitar bloque">×</button></div>
-${o?`<textarea class="gt" rows="6" placeholder="Escribid aquí lo que vais a decir en este bloque…">${esc(b.g)}</textarea>`:''}</li>`}).join('');
+${o?`<textarea class="gt" rows="6" placeholder="Escribid aquí lo que vais a decir en esta parte…">${esc(b.g)}</textarea>`:''}</li>`}).join('');
   renderTotal();renderPrompt()}
-function renderTotal(){const acc=plan.blocks.reduce((s,b)=>s+b.m*60,0);$('#total').textContent=`Plantilla: ${TPL[plan.tpl]?TPL[plan.tpl].n:'personalizada'} · ${plan.blocks.length} bloques · duración prevista ${Math.round(acc/60)} min`}
+function renderTotal(){const acc=plan.blocks.reduce((s,b)=>s+b.m*60,0);if(isSimple()){$('#total').textContent=`Tipo de programa: ${TPL[plan.tpl]?TPL[plan.tpl].n:'personalizado'} · ${plan.blocks.length} partes · unos ${Math.round(acc/60)} minutos`;return}$('#total').textContent=`Plantilla: ${TPL[plan.tpl]?TPL[plan.tpl].n:'personalizada'} · ${plan.blocks.length} bloques · duración prevista ${Math.round(acc/60)} min`}
 /* Actualiza la escaleta con cambios de otros sin borrar lo que estás escribiendo */
 function patchRows(){const lis=$('#rows').children;
-  if(lis.length!==plan.blocks.length||[...lis].some((li,i)=>!!li.querySelector('textarea')!==openG.has(i)))return renderRows();
+  if(lis.length!==plan.blocks.length||[...lis].some((li,i)=>!!li.querySelector('textarea')!==isOpen(i)))return renderRows();
   let acc=0;plan.blocks.forEach((b,i)=>{const li=lis[i],a=document.activeElement;li.querySelector('.st small').textContent=fmt(acc);acc+=b.m*60;
     const et=li.querySelector('.et'),em=li.querySelector('.em'),gt=li.querySelector('.gt'),gb=li.querySelector('.gb');
     if(et!==a)et.value=b.t;if(em!==a)em.value=b.m;if(gt&&gt!==a)gt.value=b.g;
     const h=li.querySelector('.h');if(h)h.textContent=b.h;
-    gb.classList.toggle('has',!!b.g.trim());gb.textContent=openG.has(i)?'Cerrar guion':(b.g.trim()?'Guion ✓':'Guion')});
+    gb.classList.toggle('has',!!b.g.trim());gb.textContent=isOpen(i)?'Cerrar guion':(b.g.trim()?'Guion ✓':'Guion')});
   renderTotal();markCur();renderPrompt()}
 function markCur(){[...$('#rows').children].forEach((li,i)=>li.classList.toggle('now',i===cur))}
 function renderPrompt(){const b=plan.blocks[cur],n=plan.blocks.length;
-  $('#pnum').textContent=b?`Guion en pantalla · bloque ${cur+1} de ${n}`:'Guion en pantalla';
-  $('#ptitle').textContent=b?b.t:'La escaleta está vacía';
-  $('#phint').textContent=b?b.h:'Elegid una plantilla o añadid bloques abajo.';
-  const has=b&&b.g.trim();$('#ptext').textContent=has?b.g:'Este bloque aún no tiene guion. Escribidlo abajo, en la escaleta, con el botón «Guion».';$('#ptext').classList.toggle('empty',!has);
+  $('#pnum').textContent=b?`Guion en pantalla · ${W()} ${cur+1} de ${n}`:'Guion en pantalla';
+  $('#ptitle').textContent=b?b.t:'El guion está vacío';
+  $('#phint').textContent=b?b.h:'Elegid un tipo de programa abajo.';
+  const has=b&&b.g.trim();$('#ptext').textContent=has?b.g:(isSimple()?'Esta parte aún está vacía. Escribid lo que vais a decir abajo, en «Guion del programa».':'Este bloque aún no tiene guion. Escribidlo abajo, en la escaleta, con el botón «Guion».');$('#ptext').classList.toggle('empty',!has);
   $('#prev').disabled=cur<=0;$('#next').disabled=cur>=n-1}
 function go(i,fromRoom){cur=Math.max(0,Math.min(plan.blocks.length-1,i));curT0=performance.now();markCur();renderPrompt();$('#ptext').scrollTop=0;
   if(room&&!fromRoom)room.child('cur').set({i:cur,t0:firebase.database.ServerValue.TIMESTAMP})}
@@ -804,7 +818,7 @@ $('#salain').addEventListener('click',joinRoom);$('#salaout').addEventListener('
 $('#salacode').addEventListener('keydown',e=>{if(e.key==='Enter')joinRoom()});
 
 /* ---------- Modo sencillo, portada y subida de programas ---------- */
-const setAdv=on=>{document.body.classList.toggle('adv',on);$('#advbtn').textContent=on?'Modo sencillo':'Opciones avanzadas';store.set('radio-adv',on)};
+const setAdv=on=>{document.body.classList.toggle('adv',on);$('#advbtn').textContent=on?'Modo sencillo':'Opciones avanzadas';store.set('radio-adv',on);renderRows()};
 setAdv(!!store.get('radio-adv',false));
 $('#advbtn').addEventListener('click',()=>setAdv(!document.body.classList.contains('adv')));
 function renderWho(){$('#whoname').textContent=me.names?(CLASES[me.clase]||'')+' · '+me.names:'—';
@@ -887,7 +901,7 @@ function frame(){
   if(tick!==lastTick){lastTick=tick;const dt=new Date();
     $('#clock').textContent=dt.toLocaleTimeString('es-ES',{hour12:false});$('#date').textContent=dt.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
     $('#rtime').textContent=fmtH(remote?(air.rec?(serverNow()-air.t0)/1000:0):(rec?(now-recT0)/1000:0));$('#rtime').classList.toggle('on',remote?!!air.rec:!!rec);
-    const b=plan.blocks[cur];if(b){const el=(now-curT0)/1000,pt=$('#ptime');pt.textContent=`En este bloque: ${fmt(el)} de ${fmt(b.m*60)}`+(el>b.m*60?' · ¡tiempo cumplido!':'');pt.classList.toggle('over',el>b.m*60)}}
+    const b=plan.blocks[cur];if(b){const el=(now-curT0)/1000,pt=$('#ptime');pt.textContent=`En esta parte: ${fmt(el)} de ${fmt(b.m*60)}`+(el>b.m*60?' · ¡tiempo cumplido!':'');pt.classList.toggle('over',el>b.m*60)}}
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

@@ -151,6 +151,31 @@ dialog#prof::backdrop{background:#000a}
 #prof .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px}
 #prof h3{font-size:20px;margin:14px 0 8px;color:var(--amber)}
 .del{border-color:#7a2a24}
+/* Modo sencillo: lo avanzado queda oculto hasta pulsar «Opciones avanzadas» */
+body:not(.adv) #salacard,body:not(.adv) #mixcard,body:not(.adv) #decks,body:not(.adv) .gbar,body:not(.adv) #gnote{display:none}
+body:not(.adv) .desk{grid-template-columns:minmax(0,1fr)}
+.qmic{min-height:52px;padding:0 16px;font-size:17px}
+.qmic.open{background:var(--green);border-color:#7be08f;color:#0d1f12}
+.who{display:flex;flex-direction:column;align-items:flex-start;gap:4px;font-size:14px;color:var(--mute)}
+.who b{color:var(--ink);font:600 17px "Barlow Condensed",sans-serif}
+.who .lnk{min-height:30px;padding:0 10px;font-size:14px}
+#portada{position:fixed;inset:0;z-index:50;background:radial-gradient(ellipse at top,#2a1816,#0f0e11 70%);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
+#portada[hidden]{display:none}
+.pbox{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:26px;width:min(560px,100%);display:grid;gap:16px}
+.pbox h1{font-size:34px;line-height:1.05}.pbox h1 small{display:block;font-size:18px;color:var(--amber);font-weight:500;margin-top:4px}
+.pbox label{display:flex;flex-direction:column;gap:6px;font-size:15px;color:var(--mute)}
+.pbox select,.pbox input[type=text]{font:17px Barlow,sans-serif;min-height:46px;width:100%}
+.clases{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.clases button{min-height:52px;font-size:22px}
+.clases button.sel{background:var(--amber);color:#1a1405;border-color:var(--amber)}
+.pgo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pgo button{min-height:72px;font-size:20px;flex-direction:column;gap:4px;line-height:1.1}
+.pgo button small{font:500 13px Barlow,sans-serif;color:var(--mute)}
+.pgo .g1{background:#3a1715;border-color:var(--red)}
+#pmsg{min-height:22px;font-size:15px;color:var(--amber)}
+.plinks{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.plinks button{min-height:34px;font-size:14px;background:none}
+@media(max-width:520px){.pgo{grid-template-columns:1fr}}
 
 .side{display:grid;gap:18px}
 .salaform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}
@@ -182,7 +207,21 @@ body.rol-loc #ptext{font-size:26px;max-height:60vh}
   </div>
   <div class="onair" id="onair">EN EL AIRE</div>
   <div class="clock"><b id="clock">00:00:00</b><span id="date"></span></div>
-  <div class="recbox"><button class="rec" id="rec">Grabar</button><span class="rtime" id="rtime">00:00:00</span></div>
+  <div class="recbox"><button class="qmic" id="qmic" title="Activa y abre el micrófono (tecla M)">🎙 Abrir micro</button><button class="rec" id="rec">Grabar</button><span class="rtime" id="rtime">00:00:00</span></div>
+  <div class="who"><span>Clase y alumnos</span><b id="whoname">—</b><span class="tools"><button class="lnk" id="whochg">Cambiar</button><button class="lnk" id="advbtn">Opciones avanzadas</button></span></div>
+</div>
+<div id="portada">
+  <div class="pbox">
+    <h1>Estudio de radio<small>Geografía e Historia · 2.º ESO</small></h1>
+    <div><label>1. Elige tu clase</label>
+      <div class="clases" id="pclases"><button data-c="2A">2.º A</button><button data-c="2B">2.º B</button><button data-c="2C">2.º C</button></div></div>
+    <label>2. Escribe tu nombre (o los nombres de tu grupo)<input type="text" id="pnames" maxlength="100" placeholder="p. ej. Elsa García o Lucía, Pablo y Ana" autocomplete="off"></label>
+    <div><label>3. ¿Qué quieres hacer?</label>
+      <div class="pgo"><button class="g1" id="pgrab">🎙 Grabar aquí<small>con el estudio de radio</small></button><button id="psubir">⬆ Subir mi programa<small>audio o vídeo grabado en el móvil</small></button></div></div>
+    <input type="file" id="pfile" accept="audio/*,video/*" hidden>
+    <div id="pmsg" aria-live="polite"></div>
+    <div class="plinks"><button id="pver">Ver las grabaciones de mi clase</button><button id="pprof">Soy el profesor</button></div>
+  </div>
 </div>
 
 <main>
@@ -194,9 +233,9 @@ body.rol-loc #ptext{font-size:26px;max-height:60vh}
         <li><b>Elegid una plantilla</b> en la escaleta y escribid arriba el nombre de vuestro programa y el lugar y la fecha de la época.</li>
         <li><b>Repartid los papeles</b> del equipo: quién habla, quién lleva la mesa, quién escribe y quién busca la información.</li>
         <li><b>Escribid el guion</b> de cada bloque con el botón «Guion». Usad datos de vuestro libro y de fuentes fiables.</li>
-        <li><b>Ensayad.</b> Pulsad «Activar micrófono», abrid el micro y probad la voz y los efectos de sonido.</li>
+        <li><b>Ensayad.</b> Pulsad «🎙 Abrir micro» (arriba) y probad la voz y los efectos de sonido.</li>
         <li><b>¡A grabar!</b> Pulsad «Grabar». El guion sale en pantalla; pasad de bloque con «Siguiente» o la tecla <kbd>N</kbd>.</li>
-        <li><b>Guardad el trabajo:</b> al pulsar «Parar», la grabación se guarda sola en la plataforma con el código de vuestro grupo (no cerréis la página hasta que ponga «Guardada»). Pulsad también «Guardar guion» para llevaros el guion.</li>
+        <li><b>Guardad el trabajo:</b> al pulsar «Parar», la grabación se guarda sola en la plataforma, en la carpeta de vuestra clase (no cerréis la página hasta que ponga «Guardada»). Si habéis grabado con el móvil, usad «Subir mi programa» en la pantalla de inicio. Pulsad también «Guardar guion» para llevaros el guion.</li>
       </ol>
       <p class="tip">Cuando la luz <b>EN EL AIRE</b> está roja, el micro está abierto: ¡silencio en el estudio! Usad auriculares para que el micro no recoja la música.</p>
     </details>
@@ -299,7 +338,7 @@ body.rol-loc #ptext{font-size:26px;max-height:60vh}
     <p class="note" id="gnote" style="margin:-6px 0 12px">Las grabaciones se guardan en la plataforma con este código. Si estáis en una sala, se usa el código de la sala. Para volver a escucharlas otro día, escribid el mismo código.</p>
     <h3 class="subh" id="takeshead">Grabado ahora en este ordenador</h3>
     <ul class="takes" id="takes"><li class="empty">Aún no habéis grabado nada. Pulsad «Grabar» arriba: se graba todo lo que suena en la mesa, micro incluido.</li></ul>
-    <h3 class="subh">Guardadas en la plataforma</h3>
+    <h3 class="subh" id="cloudhead">Guardadas en la plataforma</h3>
     <ul class="takes" id="cloud"><li class="empty">Escribid el código del grupo para ver vuestras grabaciones guardadas.</li></ul>
   </section>
   <dialog id="prof">
@@ -669,7 +708,10 @@ const PROF_PASS='triana2627';            // contraseña del panel del profesor (
 const CHUNK=400000;                       // trozos de ~400 KB de texto por nodo
 const cleanCode=v=>(v||'').trim().toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,20);
 let roomCode='',watched=null;
-const groupCode=()=>roomCode||cleanCode($('#gcode').value);
+const CLASES={'2A':'2.º A','2B':'2.º B','2C':'2.º C'};
+let me={clase:store.get('radio-clase',''),names:store.get('radio-nombres','')};
+const classCode=()=>CLASES[me.clase]?'GEH-'+me.clase:'';
+const groupCode=()=>classCode()||roomCode||cleanCode($('#gcode').value);
 async function ensureAuth(){if(uid)return uid;const c=await firebase.auth().signInAnonymously();uid=c.user.uid;return uid}
 const toB64=blob=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=ko;r.readAsDataURL(blob)});
 async function uploadTake(t){
@@ -681,7 +723,7 @@ async function uploadTake(t){
     const b64=await toB64(t.blob),n=Math.max(1,Math.ceil(b64.length/CHUNK));
     const id=t.id||(t.id=db.ref('grabaciones/'+code).push().key);
     for(let i=0;i<n;i++){await db.ref('audio/'+id+'/'+i).set(b64.slice(i*CHUNK,(i+1)*CHUNK));t.pct=Math.round((i+1)/n*95);renderTakes()}
-    await db.ref('grabaciones/'+code+'/'+id).set({nombre:(plan.nombre||'programa').slice(0,120),grupo:(plan.grupo||'').slice(0,120),epoca:(plan.epoca||'').slice(0,120),
+    await db.ref('grabaciones/'+code+'/'+id).set({nombre:(plan.nombre||'programa').slice(0,120),grupo:((me.names?me.names+(CLASES[me.clase]?' · '+CLASES[me.clase]:''):plan.grupo)||'').slice(0,120),epoca:(plan.epoca||'').slice(0,120),
       dur:Math.round(t.dur),ext:t.ext,mime:t.mime,n,size:t.blob.size,at:firebase.database.ServerValue.TIMESTAMP});
     t.st='ok';t.pct=100;renderTakes();watchGroup(code)}
   catch(e){console.warn(e);t.st='err';renderTakes()}}
@@ -731,7 +773,7 @@ let db=null,uid=null,offset=0,joinAt=0,air={mic:false,rec:false,t0:0},sentMic=nu
 if(!fbOK){$('#salain').disabled=true;$('#salanote').textContent='La sala compartida todavía no está configurada en esta versión del estudio. Mientras tanto, cada ordenador trabaja por separado.'}
 else{firebase.initializeApp(FIREBASE_CONFIG);db=firebase.database();db.ref('.info/serverTimeOffset').on('value',s=>offset=s.val()||0)}
 $('#salacode').value=store.get('radio-sala','');$('#gcode').value=store.get('radio-grupo-code','');
-if(cleanCode($('#gcode').value).length>=3)watchGroup($('#gcode').value);$('#salarol').value=store.get('radio-rol','estudio');
+if(classCode())watchGroup(classCode());else if(cleanCode($('#gcode').value).length>=3)watchGroup($('#gcode').value);$('#salarol').value=store.get('radio-rol','estudio');
 const TAB=Math.random().toString(36).slice(2,8);
 const serverNow=()=>Date.now()+offset;
 async function joinRoom(){
@@ -741,7 +783,7 @@ async function joinRoom(){
   try{const cred=await firebase.auth().signInAnonymously();uid=cred.user.uid}
   catch(e){$('#salain').disabled=false;$('#salastate').textContent='No se pudo conectar. Revisa la conexión a internet.';return}
   role=$('#salarol').value;store.set('radio-sala',code);store.set('radio-rol',role);
-  room=db.ref('salas/'+code);joinAt=serverNow();roomCode=code;$('#gcode').value=code;$('#gcode').disabled=true;store.set('radio-grupo-code',code);watchGroup(code);takes.filter(t=>t.st==='nocode').forEach(uploadTake);
+  room=db.ref('salas/'+code);joinAt=serverNow();roomCode=code;$('#gcode').value=code;$('#gcode').disabled=true;store.set('radio-grupo-code',code);watchGroup(classCode()||code);takes.filter(t=>t.st==='nocode').forEach(uploadTake);
   const me=room.child('members/'+uid+'-'+TAB);me.set({r:role});me.onDisconnect().remove();
   const snap=await room.child('plan').get();
   if(!snap.exists())room.child('plan').set(plan);
@@ -752,14 +794,70 @@ async function joinRoom(){
     $('#salawarn').textContent=n===0?'Falta el ordenador «Estudio»: sin él no se oyen las cuñas ni se graba.':n>1?'Hay más de un «Estudio». Solo uno debe tener ese papel.':''});
   room.child('onair').on('value',s=>{air=Object.assign({mic:false,rec:false,t0:0},s.val()||{})});
   if(role==='estudio'){sentMic=null;room.child('cues').on('child_added',s=>{const v=s.val()||{};s.ref.remove();if((v.at||0)>=joinAt-2000&&pads[+v.p])playPad(+v.p,true)})}
-  document.body.className=role==='estudio'?'rol-estudio':'remote rol-'+role;
+  document.body.className=role==='estudio'?'rol-estudio':'remote rol-'+role;setAdv(true);
   $('#salaform').hidden=true;$('#salaon').hidden=false;$('#salaname').textContent=code;$('#salame').textContent=ROLES[role];
   $('#salastate').textContent='Conectado';$('#salastate').className='chk on-sala';
 }
 function leaveRoom(){if(!room)return;roomCode='';$('#gcode').disabled=false;room.child('members/'+uid+'-'+TAB).remove();room.off();['plan','cur','members','onair','cues'].forEach(k=>room.child(k).off());room=null;
-  document.body.className='';$('#salaform').hidden=false;$('#salaon').hidden=true;$('#salain').disabled=false;$('#salastate').textContent='Sin conectar: este ordenador trabaja solo';$('#salastate').className='chk'}
+  document.body.className='';setAdv(true);$('#salaform').hidden=false;$('#salaon').hidden=true;$('#salain').disabled=false;$('#salastate').textContent='Sin conectar: este ordenador trabaja solo';$('#salastate').className='chk'}
 $('#salain').addEventListener('click',joinRoom);$('#salaout').addEventListener('click',leaveRoom);
 $('#salacode').addEventListener('keydown',e=>{if(e.key==='Enter')joinRoom()});
+
+/* ---------- Modo sencillo, portada y subida de programas ---------- */
+const setAdv=on=>{document.body.classList.toggle('adv',on);$('#advbtn').textContent=on?'Modo sencillo':'Opciones avanzadas';store.set('radio-adv',on)};
+setAdv(!!store.get('radio-adv',false));
+$('#advbtn').addEventListener('click',()=>setAdv(!document.body.classList.contains('adv')));
+function renderWho(){$('#whoname').textContent=me.names?(CLASES[me.clase]||'')+' · '+me.names:'—';
+  $('#cloudhead').textContent=CLASES[me.clase]?'Guardadas en la plataforma · '+CLASES[me.clase]:'Guardadas en la plataforma';
+  document.querySelectorAll('#pclases button').forEach(b=>b.classList.toggle('sel',b.dataset.c===me.clase))}
+$('#pnames').value=me.names;renderWho();
+$('#pclases').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;me.clase=b.dataset.c;renderWho();$('#pmsg').textContent=''});
+function checkMe(){me.names=$('#pnames').value.trim().replace(/\s+/g,' ').slice(0,100);
+  if(!CLASES[me.clase]){$('#pmsg').textContent='Elige primero tu clase.';return false}
+  if(me.names.length<2){$('#pmsg').textContent='Escribe tu nombre (o los de tu grupo).';$('#pnames').focus();return false}
+  store.set('radio-clase',me.clase);store.set('radio-nombres',me.names);plan.grupo=me.names+' · '+CLASES[me.clase];save();renderFields();sync('grupo',plan.grupo);
+  renderWho();watched=null;watchGroup(classCode());return true}
+const closePortada=()=>{$('#portada').hidden=true};
+$('#pgrab').addEventListener('click',()=>{if(checkMe())closePortada()});
+$('#pver').addEventListener('click',()=>{if(checkMe()){closePortada();$('#takecard').scrollIntoView({behavior:'smooth'})}});
+$('#pprof').addEventListener('click',()=>{closePortada();$('#prof').showModal();$('#profpass').focus()});
+$('#whochg').addEventListener('click',()=>{$('#pmsg').textContent='';$('#portada').hidden=false});
+$('#psubir').addEventListener('click',()=>{if(checkMe())$('#pfile').click()});
+/* Pasa cualquier audio o vídeo a un MP3 ligero (solo el sonido) */
+let lameP=null;
+const loadLame=()=>lameP||(lameP=new Promise((ok,ko)=>{const urls=['https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js','https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js'];
+  const tryU=i=>{if(i>=urls.length){lameP=null;ko(new Error('lame'));return}const sc=document.createElement('script');sc.src=urls[i];sc.onload=()=>window.lamejs?ok(window.lamejs):tryU(i+1);sc.onerror=()=>tryU(i+1);document.head.appendChild(sc)};tryU(0)}));
+const tick=()=>new Promise(r=>setTimeout(r,0));
+async function toMp3(file,onp){
+  const ab=await file.arrayBuffer();const AC=window.AudioContext||window.webkitAudioContext;const ac=new AC();
+  let buf;try{buf=await ac.decodeAudioData(ab)}finally{ac.close&&ac.close()}
+  if(buf.duration>40*60)throw new Error('largo');
+  const SR=22050,off=new OfflineAudioContext(1,Math.ceil(buf.duration*SR),SR),src=off.createBufferSource();src.buffer=buf;src.connect(off.destination);src.start();
+  const d=(await off.startRendering()).getChannelData(0);
+  const lame=await loadLame(),enc=new lame.Mp3Encoder(1,SR,64),out=[],B=1152,pcm=new Int16Array(B);
+  for(let i=0,k=0;i<d.length;i+=B,k++){const n=Math.min(B,d.length-i);for(let j=0;j<n;j++){const v=Math.max(-1,Math.min(1,d[i+j]));pcm[j]=v<0?v*32768:v*32767}
+    const mp=enc.encodeBuffer(n===B?pcm:pcm.subarray(0,n));if(mp.length)out.push(new Uint8Array(mp));if(k%400===0){onp(Math.round(i/d.length*100));await tick()}}
+  const end=enc.flush();if(end.length)out.push(new Uint8Array(end));
+  return {blob:new Blob(out,{type:'audio/mpeg'}),dur:buf.duration}}
+$('#pfile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  if(f.size>500*1024*1024){$('#pmsg').textContent='Ese archivo es demasiado grande (más de 500 MB).';return}
+  const btns=[$('#pgrab'),$('#psubir')];btns.forEach(b=>b.disabled=true);
+  let res=null;
+  try{$('#pmsg').textContent='Preparando el sonido de «'+f.name+'»…';res=await toMp3(f,p=>$('#pmsg').textContent='Preparando el sonido… '+p+' %')}
+  catch(err){console.warn(err);
+    if(err&&err.message==='largo'){$('#pmsg').textContent='El programa dura más de 40 minutos: no se puede subir.';btns.forEach(b=>b.disabled=false);return}
+    if(/^audio\//.test(f.type)&&f.size<15*1024*1024){const a=new Audio(URL.createObjectURL(f));await new Promise(r=>{a.onloadedmetadata=r;a.onerror=r;setTimeout(r,4000)});res={blob:f,dur:isFinite(a.duration)?a.duration:0}}
+    else{$('#pmsg').textContent='No he podido leer el sonido de ese archivo. Prueba con otro formato (MP3, M4A o MP4) o díselo a tu profesor.';btns.forEach(b=>b.disabled=false);return}}
+  btns.forEach(b=>b.disabled=false);
+  const type=res.blob.type||'audio/mpeg',ext=type.includes('mpeg')?'mp3':(f.name.split('.').pop()||'audio').toLowerCase().slice(0,5);
+  const base=f.name.replace(/\.[^.]+$/,'').slice(0,80);
+  if(!plan.nombre||plan.nombre==='Mi programa'||plan.nombre==='Radio Foro'){plan.nombre=base;save();renderFields()}
+  const take={name:fileName(`${me.names} - ${base}`),blob:res.blob,mime:type,url:URL.createObjectURL(res.blob),dur:res.dur,at:new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}),ext,st:'wait',pct:0};
+  takes.unshift(take);renderTakes();$('#pmsg').textContent='';closePortada();$('#takecard').scrollIntoView({behavior:'smooth'});uploadTake(take)});
+/* Micro en un solo botón */
+function renderQmic(){const open=micOn&&ch.mic.on;const b=$('#qmic');b.classList.toggle('open',open);b.textContent=open?'🎙 Micro abierto':(micOn?'🎙 Abrir micro':'🎙 Activar micro')}
+$('#qmic').addEventListener('click',async()=>{if(!micOn){await enableMic();if(!micOn){$('#qmic').textContent='🎙 Micro bloqueado';alert('El navegador no deja usar el micrófono. Pulsa el candado de la barra de direcciones y permite el micrófono.');return}if(!ch.mic.on){ch.mic.on=true;apply('mic')}}else toggleOn('mic');renderQmic()});
+setInterval(renderQmic,500);
 
 /* ---------- Atajos ---------- */
 addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select')||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;

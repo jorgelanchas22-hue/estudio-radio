@@ -328,7 +328,9 @@ body.rol-loc #ptext{font-size:26px;max-height:60vh}
         <span class="pnum" id="pnum"></span>
         <h2 id="ptitle"></h2>
         <p id="phint"></p>
-        <p id="ptext"></p>
+        <p id="partExample" hidden>Ejemplo de saludo · «¡Buenos días, viajeros del tiempo! Estáis escuchando Radio Medieval. Hoy os hablamos desde Santiago de Compostela, en el año 1150».</p>
+        <textarea hidden id="draftPart" rows="4" aria-label="Guion de esta parte" style="box-sizing:border-box;width:100%;font-size:18px;line-height:1.5"></textarea>
+        <p id="ptext" hidden></p>
         <div class="pbar"><span id="ptime"></span><div class="tools"><button id="prev">Anterior</button><button class="next" id="next">Siguiente bloque <kbd>N</kbd></button></div></div>
       </section>
       <section class="card" id="padcard">
@@ -655,6 +657,16 @@ function playPad(i,fromRoom){const p=pads[i];
 
 /* ---------- Escaleta, guion y guion en pantalla ---------- */
 let cur=0,curT0=performance.now();const openG=new Set();
+function partTime(active,elapsed,limit){
+  if(!active)return 'Tiempo recomendado: '+fmt(limit);
+  const left=Math.ceil(limit-Math.max(0,elapsed));
+  return left>0?'Tiempo restante: '+fmt(left):'00:00 · Tiempo recomendado cumplido. La grabación continúa.';
+}
+$('#draftPart').oninput=e=>{
+  if(!plan.blocks[cur])return;
+  const value=e.target.value;
+  plan.blocks[cur].g=value;save();sync('blocks/'+cur+'/g',value);patchRows();renderPrompt();
+};
 $('#tpl').innerHTML='<option value="" disabled>Tipo de programa…</option>'+Object.entries(TPL).map(([k,t])=>`<option value="${k}">${esc(t.n)}</option>`).join('');
 $('#tpl').value=TPL[plan.tpl]?plan.tpl:'';
 $('#tpl').addEventListener('change',e=>{const k=e.target.value;
@@ -688,8 +700,11 @@ function markCur(){[...$('#rows').children].forEach((li,i)=>li.classList.toggle(
 function renderPrompt(){const b=plan.blocks[cur],n=plan.blocks.length;
   $('#pnum').textContent=b?`Guion en pantalla · ${W()} ${cur+1} de ${n}`:'Guion en pantalla';
   $('#ptitle').textContent=b?b.t:'El guion está vacío';
-  $('#phint').textContent=b?b.h:'Elegid un tipo de programa abajo.';
-  const has=b&&b.g.trim();$('#ptext').textContent=has?b.g:(isSimple()?'Esta parte aún está vacía. Escribid lo que vais a decir abajo, en «Guion del programa».':'Este bloque aún no tiene guion. Escribidlo abajo, en la escaleta, con el botón «Guion».');$('#ptext').classList.toggle('empty',!has);
+  const greeting=b?.t==='Sintonía y saludo',draft=$('#draftPart');
+  $('#phint').textContent=greeting?'Saludad, presentad el programa y decid desde dónde y en qué fecha emitís.':b?b.h:'Elegid un tipo de programa abajo.';
+  draft.placeholder=greeting?'Escribid aquí vuestro saludo…':'Escribid aquí lo que vais a decir…';
+  if(draft.value!==(b?.g||''))draft.value=b?.g||'';
+  $('#ptext').textContent=b?.g.trim()?b.g:'Sin guion escrito. Podéis seguir las indicaciones de arriba.';
   $('#prev').disabled=cur<=0;$('#next').disabled=cur>=n-1}
 function go(i,fromRoom){cur=Math.max(0,Math.min(plan.blocks.length-1,i));curT0=performance.now();markCur();renderPrompt();$('#ptext').scrollTop=0;
   if(room&&!fromRoom)room.child('cur').set({i:cur,t0:firebase.database.ServerValue.TIMESTAMP})}
@@ -966,7 +981,14 @@ function frame(){
   if(tick!==lastTick){lastTick=tick;const dt=new Date();
     $('#clock').textContent=dt.toLocaleTimeString('es-ES',{hour12:false});$('#date').textContent=dt.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
     $('#rtime').textContent=fmtH(remote?(air.rec?(serverNow()-air.t0)/1000:0):(rec?(now-recT0)/1000:0));$('#rtime').classList.toggle('on',remote?!!air.rec:!!rec);
-    const b=plan.blocks[cur];if(b){const el=(now-curT0)/1000,pt=$('#ptime');pt.textContent=`En esta parte: ${fmt(el)} de ${fmt(b.m*60)}`+(el>b.m*60?' · ¡tiempo cumplido!':'');pt.classList.toggle('over',el>b.m*60)}}
+    const b=plan.blocks[cur],pt=$('#ptime'),active=remote?!!air.rec:rec?.state==='recording';
+    const elapsed=Math.min((now-curT0)/1000,remote?(serverNow()-air.t0)/1000:(now-recT0)/1000);
+    pt.textContent=b?partTime(active,elapsed,b.m*60):'';
+    pt.classList.toggle('over',!!b&&active&&elapsed>=b.m*60);
+    $('#draftPart').hidden=!b||active;
+    $('#ptext').hidden=!active;
+    $('#partExample').hidden=active||!b||b.t!=='Sintonía y saludo'||!!b.g.trim();
+  }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

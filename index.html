@@ -260,7 +260,7 @@ body.rol-loc #ptext{font-size:26px;max-height:60vh}
         <li><b>Escribid el guion:</b> en cada parte hay un cuadro; escribid ahí lo que vais a decir. Usad datos de vuestro libro y de fuentes fiables.</li>
         <li><b>Ensayad.</b> Pulsad «🎙 Abrir micro» (arriba) y probad la voz y los efectos de sonido.</li>
         <li><b>¡A grabar!</b> Pulsad «Grabar». El guion sale en pantalla; pasad de bloque con «Siguiente» o la tecla <kbd>N</kbd>.</li>
-        <li><b>Guardad el trabajo:</b> al pulsar «Parar», la grabación se guarda sola en la plataforma, en la carpeta de vuestra clase (no cerréis la página hasta que ponga «Guardada»). Si habéis grabado con el móvil, usad «Subir mi programa» en la pantalla de inicio. Pulsad también «Guardar guion» para llevaros el guion.</li>
+        <li><b>Guardad el trabajo:</b> al pulsar «Parar», la grabación se guarda sola en la plataforma, en la carpeta de vuestra clase (no cerréis la página hasta que ponga «Guardada»). Si habéis grabado con el móvil, usad «Subir mi programa» en la pantalla de inicio. Pulsad también «Guardar guion» para llevaros el guion. Si una grabación os sale mal, pulsad «🗑 Borrar» en ella (solo podéis borrar las vuestras).</li>
         <li><b>Escuchad y valorad</b> los programas de vuestros compañeros en «Guardadas en la plataforma»: pulsad «⭐ Valorar» y dad de 1 a 4 estrellas a cada apartado. Solo lo ve el profesor.</li>
       </ol>
       <p class="tip">Cuando la luz <b>EN EL AIRE</b> está roja, el micro está abierto: ¡silencio en el estudio! Usad auriculares para que el micro no recoja la música.</p>
@@ -710,7 +710,7 @@ $('#open').addEventListener('change',async e=>{const f=e.target.files[0];e.targe
 renderRows();
 
 /* ---------- Grabación ---------- */
-let rec=null,chunks=[],recT0=0,takeN=0;const takes=[];
+let rec=null,chunks=[],recT0=0,takeN=0,takes=[];
 $('#rec').addEventListener('click',()=>{
   if(rec){rec.stop();return}
   if(!window.MediaRecorder){$('#msg').textContent='Este navegador no puede grabar. Usa Chrome o Edge.';return}
@@ -728,10 +728,15 @@ $('#rec').addEventListener('click',()=>{
   if(room)room.child('onair').update({rec:true,t0:firebase.database.ServerValue.TIMESTAMP});
 });
 const ST={wait:['Preparando…',''],up:['Guardando en la plataforma…',''],ok:['✓ Guardada en la plataforma','ok'],err:['No se ha podido guardar. Revisad internet y pulsad «Guardar en la plataforma».','err'],nocode:['Falta el código del grupo: escribidlo arriba y pulsad «Guardar en la plataforma».','err'],nofb:['Esta versión no tiene plataforma: descargad la grabación.','err']};
-function renderTakes(){if(!takes.length)return;$('#takes').innerHTML=takes.map((t,i)=>{const [txt,c]=ST[t.st]||['',''];
-  return `<li><div class="info"><b>${esc(t.name)}</b><span class="chk">${t.at} · ${fmtH(t.dur)}${t.code?' · grupo '+esc(t.code):''}</span><span class="stt ${c}">${t.st==='up'?txt+' '+t.pct+' %':txt}</span></div><audio controls src="${t.url}"></audio><a href="${t.url}" download="${esc(t.name)}.${t.ext}">Descargar</a>${t.st==='err'||t.st==='nocode'?`<button data-up="${i}">Guardar en la plataforma</button>`:''}</li>`}).join('')}
-$('#takes').addEventListener('click',e=>{const b=e.target.closest('[data-up]');if(b)uploadTake(takes[+b.dataset.up])});
-addEventListener('beforeunload',e=>{if(rec||takes.some(t=>t.st!=='ok')){e.preventDefault();e.returnValue=''}});
+function renderTakes(){takes=takes.filter(t=>t.st!=='del');if(!takes.length){$('#takes').innerHTML='<li class="empty">No hay grabaciones en este ordenador. Pulsad «Grabar» arriba para grabar otra vez.</li>';return}$('#takes').innerHTML=takes.map((t,i)=>{const [txt,c]=ST[t.st]||['',''];
+  return `<li><div class="info"><b>${esc(t.name)}</b><span class="chk">${t.at} · ${fmtH(t.dur)}${t.code?' · grupo '+esc(t.code):''}</span><span class="stt ${c}">${t.st==='up'?txt+' '+t.pct+' %':txt}</span></div><audio controls src="${t.url}"></audio><a href="${t.url}" download="${esc(t.name)}.${t.ext}">Descargar</a>${t.st==='err'||t.st==='nocode'?`<button data-up="${i}">Guardar en la plataforma</button>`:''}${t.st!=='up'?`<button data-del="${i}">🗑 Borrar</button>`:''}</li>`}).join('')}
+$('#takes').addEventListener('click',async e=>{const b=e.target.closest('[data-up]');if(b){uploadTake(takes[+b.dataset.up]);return}
+  const d=e.target.closest('[data-del]');if(!d)return;const t=takes[+d.dataset.del];if(!t)return;
+  if(!confirm('¿Borrar «'+t.name+'»?'+(t.st==='ok'?' También se borrará de la plataforma.':'')+' No se puede deshacer.'))return;
+  if(t.st==='ok'&&t.id&&t.code){d.disabled=true;d.textContent='Borrando…';
+    try{await removeCloud(t.code,t.id)}catch(err){console.warn(err);d.disabled=false;d.textContent='🗑 Borrar';alert('No se ha podido borrar. Revisad internet e inténtalo otra vez.');return}}
+  URL.revokeObjectURL(t.url);t.st='del';renderTakes()});
+addEventListener('beforeunload',e=>{if(rec||takes.some(t=>t.st!=='ok'&&t.st!=='del')){e.preventDefault();e.returnValue=''}});
 
 /* ---------- Grabaciones en la plataforma (Firebase) ---------- */
 const PROF_PASS='triana2627';            // contraseña del panel del profesor (cámbiala aquí si quieres)
@@ -754,9 +759,11 @@ async function uploadTake(t){
     const id=t.id||(t.id=db.ref('grabaciones/'+code).push().key);
     for(let i=0;i<n;i++){await db.ref('audio/'+id+'/'+i).set(b64.slice(i*CHUNK,(i+1)*CHUNK));t.pct=Math.round((i+1)/n*95);renderTakes()}
     await db.ref('grabaciones/'+code+'/'+id).set({nombre:(plan.nombre||'programa').slice(0,120),grupo:((me.names?me.names+(CLASES[me.clase]?' · '+CLASES[me.clase]:''):plan.grupo)||'').slice(0,120),epoca:(plan.epoca||'').slice(0,120),
-      dur:Math.round(t.dur),ext:t.ext,mime:t.mime,n,size:t.blob.size,at:firebase.database.ServerValue.TIMESTAMP});
+      dur:Math.round(t.dur),ext:t.ext,mime:t.mime,n,size:t.blob.size,uid,at:firebase.database.ServerValue.TIMESTAMP});
     t.st='ok';t.pct=100;renderTakes();watchGroup(code)}
   catch(e){console.warn(e);t.st='err';renderTakes()}}
+async function removeCloud(code,id){await db.ref('grabaciones/'+code+'/'+id).remove();await db.ref('audio/'+id).remove();
+  db.ref('valoraciones/'+code+'/'+id).remove().catch(()=>{});delete audioCache[id];takes.forEach(t=>{if(t.id===id)t.st='del'});renderTakes()}
 const audioCache={};
 async function loadAudio(id,meta){if(audioCache[id])return audioCache[id];
   const snap=await db.ref('audio/'+id).get(),v=snap.val()||{};const parts=Array.isArray(v)?v:Object.keys(v).sort((a,b)=>a-b).map(k=>v[k]);
@@ -765,13 +772,14 @@ async function loadAudio(id,meta){if(audioCache[id])return audioCache[id];
 const fmtDay=ts=>ts?new Date(ts).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
 function itemHTML(code,id,m,prof){const nm=fileName(`${m.grupo?m.grupo+' - ':''}${m.nombre||'programa'} ${fmtDay(m.at).replace(/[:,]/g,'.')}`);
   return `<li data-code="${esc(code)}" data-id="${esc(id)}"><div class="info"><b>${esc(m.nombre||'Programa')}</b><span class="chk">${esc(m.grupo||'')}${m.grupo?' · ':''}${fmtDay(m.at)} · ${fmtH(m.dur||0)}${m.epoca?' · '+esc(m.epoca):''}</span></div>
-  <button class="play">Escuchar</button><a class="dl" hidden download="${esc(nm)}.${esc(m.ext||'webm')}">Descargar</a>${prof?'<button class="del">Borrar</button>':''}
+  <button class="play">Escuchar</button><a class="dl" hidden download="${esc(nm)}.${esc(m.ext||'webm')}">Descargar</a>${prof||canDel(m)?'<button class="del">🗑 Borrar</button>':''}
   ${prof?`<span class="vs" data-vs="${esc(code)}|${esc(id)}"></span><button class="vdet">Ver valoraciones</button><div class="vlist" hidden></div>`
        :(isOwn(m)?`<span class="vc" data-vc="${esc(id)}"></span>`:`<span class="vc" data-vc="${esc(id)}"></span><button class="rate">⭐ Valorar</button><div class="rform" hidden></div>`)}</li>`}
 /* ---------- Valoraciones entre compañeros (solo las ve el profesor) ---------- */
 const CRIT=[['c1','Contenido histórico','¿Los datos son correctos y está bien explicado?'],['c2','Cómo se habla','¿Se entiende bien? ¿Hablan claro y con buena entonación?'],['c3','Creatividad y sonido','¿Usan música, efectos y ambiente? ¿Es original?']];
 const LBL=['','Flojo','Regular','Bien','Muy bien'];
 let valData={};const drafts={};
+const canDel=m=>m.uid?(!!uid&&m.uid===uid&&(!me.names||isOwn(m))):isOwn(m);
 const isOwn=m=>!!(me.names&&m.grupo&&m.grupo.toLowerCase().startsWith(me.names.toLowerCase()));
 const valsOf=(code,id)=>((valData[code]||{})[id])||{};
 const nf=x=>x.toFixed(1).replace('.',',');
@@ -793,8 +801,9 @@ async function onListClick(e,metaOf){const li=e.target.closest('li[data-id]');if
   if(e.target.closest('.play')){const b=e.target.closest('.play');b.disabled=true;b.textContent='Cargando…';
     try{const url=await loadAudio(id,m);const a=document.createElement('audio');a.controls=true;a.src=url;b.replaceWith(a);a.play().catch(()=>{});const d=li.querySelector('.dl');d.href=url;d.hidden=false}
     catch(err){b.disabled=false;b.textContent='Escuchar (reintentar)'}}
-  else if(e.target.closest('.del')){if(!confirm('¿Borrar «'+(m.nombre||'programa')+'» del grupo '+code+'? No se puede deshacer.'))return;
-    await db.ref('audio/'+id).remove();await db.ref('grabaciones/'+code+'/'+id).remove()}
+  else if(e.target.closest('.del')){if(!confirm('¿Borrar «'+(m.nombre||'programa')+'» ('+fmtDay(m.at)+' · '+fmtH(m.dur||0)+')? No se puede deshacer.'))return;
+    const b=e.target.closest('.del');b.disabled=true;b.textContent='Borrando…';
+    try{await removeCloud(code,id)}catch(err){console.warn(err);b.disabled=false;b.textContent='🗑 Borrar';alert('No se ha podido borrar. Revisad internet e inténtalo otra vez.')}}
   else if(e.target.closest('.vdet')){const vl=li.querySelector('.vlist');vl.hidden=!vl.hidden;if(!vl.hidden)renderVlist(vl,code,id)}
   else if(e.target.closest('.rate')){const f=li.querySelector('.rform');
     if(!me.names||!CLASES[me.clase]){f.hidden=false;f.innerHTML='<span class="rmsg err">Para valorar, entra con tu nombre: pulsa «Cambiar» arriba, elige tu clase y escribe tu nombre.</span>';return}

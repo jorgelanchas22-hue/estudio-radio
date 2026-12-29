@@ -376,7 +376,7 @@ body.rol-loc #ptext{font-size:26px;max-height:60vh}
   <dialog id="prof">
     <div class="row"><h2>Panel del profesor · Programas grabados</h2><button id="profx">Cerrar</button></div>
     <form id="proflogin" class="gbar"><label>Contraseña<input type="password" id="profpass" autocomplete="off" style="font:16px Barlow,sans-serif;color:var(--ink);background:#1a191d;border:1px solid var(--line);border-radius:6px;padding:7px 9px"></label><button type="submit">Entrar</button><span class="warn" id="profmsg"></span></form>
-    <div id="proflist" hidden></div>
+    <div id="radio-library-tools" hidden style="margin:12px 0"><div class="tools"><button id="radio-library-import">Incorporar grabaciones a la biblioteca local</button><a class="btn" href="historia-en-directo/">Historia en directo</a></div><p class="note">Crea copias locales de las grabaciones ya disponibles para el profesor, sin publicarlas ni modificar el archivo original.</p><div id="radio-library-status" class="note" role="status"></div></div><div id="proflist" hidden></div>
   </dialog>
   <p class="note">Atajos: <kbd>Q</kbd>–<kbd>V</kbd> cuñas · <kbd>1</kbd> Plato A · <kbd>2</kbd> Plato B · <kbd>M</kbd> abrir/cerrar micro · <kbd>N</kbd> siguiente bloque.</p>
 </main>
@@ -853,11 +853,15 @@ $('#proflogin').addEventListener('submit',async e=>{e.preventDefault();
   if($('#profpass').value!==PROF_PASS){$('#profmsg').textContent='Contraseña incorrecta.';return}
   if(!fbOK){$('#profmsg').textContent='La plataforma no está configurada.';return}
   $('#profmsg').textContent='Conectando…';try{await ensureAuth()}catch(err){$('#profmsg').textContent='No se pudo conectar.';return}
-  $('#proflogin').hidden=true;$('#proflist').hidden=false;$('#proflist').innerHTML='<p class="empty">Cargando…</p>';
+  $('#proflogin').hidden=true;$('#radio-library-tools').hidden=false;$('#proflist').hidden=false;$('#proflist').innerHTML='<p class="empty">Cargando…</p>';
   db.ref('grabaciones').on('value',s=>{profData=s.val()||{};const codes=Object.keys(profData).sort();
     $('#proflist').innerHTML=codes.length?codes.map(c=>{const g=profData[c]||{},ids=Object.keys(g).sort((a,b)=>(g[b].at||0)-(g[a].at||0));
       return `<h3>Grupo ${esc(c)} · ${ids.length} ${ids.length===1?'grabación':'grabaciones'}</h3><ul class="takes">${ids.map(id=>itemHTML(c,id,g[id],true)).join('')}</ul>`}).join(''):'<p class="empty">Todavía no hay ninguna grabación guardada.</p>';updStats()});
   db.ref('valoraciones').on('value',s=>{valData=s.val()||{};updStats();updCounts()},()=>{})});
+async function radioLibraryDB(){return new Promise((ok,fail)=>{const req=indexedDB.open('historia-directo-media',1);req.onupgradeneeded=()=>{req.result.createObjectStore('works',{keyPath:'id',autoIncrement:true})};req.onsuccess=()=>ok(req.result);req.onerror=()=>fail(req.error)})}
+function radioLibraryOp(db,mode,fn){return new Promise((ok,fail)=>{const tx=db.transaction('works',mode),req=fn(tx.objectStore('works'));let value;req.onsuccess=()=>{value=req.result};req.onerror=()=>fail(req.error);tx.oncomplete=()=>ok(value);tx.onerror=()=>fail(tx.error);tx.onabort=()=>fail(tx.error||Error('Operación interrumpida'))})}
+$('#radio-library-import').addEventListener('click',async()=>{const btn=$('#radio-library-import'),msg=$('#radio-library-status');if($('#proflogin').hidden!==true)return;const entries=Object.entries(profData).flatMap(([code,g])=>Object.entries(g||{}).map(([id,m])=>({code,id,m})));if(!entries.length){msg.textContent='Todavía no hay grabaciones o están cargando.';return}if(!confirm('¿Incorporar las '+entries.length+' grabaciones disponibles a la biblioteca local de este navegador? No se publicarán ni se modificarán los originales.'))return;btn.disabled=true;let done=0,skipped=0,failed=0,db;try{db=await radioLibraryDB();const existing=await radioLibraryOp(db,'readonly',o=>o.getAll());const ids=new Set(existing.map(x=>x.radioId).filter(Boolean));for(const {code,id,m} of entries){try{if(ids.has(id)){skipped++;continue}const url=await loadAudio(id,m),blob=await fetch(url).then(r=>r.blob());if(!blob.size||blob.size>150000000)throw Error('Tamaño inválido');const course=CLASES[code.replace(/^GEH-/,'')]||Object.values(CLASES).find(c=>String(m.grupo||'').includes(c))||'Sin curso';const title=String(m.nombre||'Programa de radio').slice(0,180);const ext=String(m.ext||'webm').replace(/[^a-z0-9]/gi,'')||'webm';await radioLibraryOp(db,'readwrite',o=>o.add({medium:'radio',course,title,filename:'programa-radio-'+id+'.'+ext,blob,radioId:id,at:Number(m.at)||Date.now()}));ids.add(id);done++}catch(err){failed++}finally{msg.textContent='Copiadas: '+done+' · Ya estaban: '+skipped+' · No copiadas: '+failed+' / '+entries.length}}msg.textContent='Importación terminada. Nuevas: '+done+' · Ya estaban: '+skipped+' · No copiadas: '+failed+'.';if(window.parent!==window)window.parent.postMessage('historia-radio-archive-changed',location.origin)}catch(err){msg.textContent='No se pudo abrir la biblioteca: '+err.message}finally{db?.close();btn.disabled=false}});
+
 $('#proflist').addEventListener('click',e=>onListClick(e,(c,id)=>(profData[c]||{})[id]));
 
 /* ---------- Sala del grupo (Firebase) ---------- */
